@@ -1,28 +1,37 @@
 /**
- * Marca do Pergunte à Reforma: "cinco viram dois" (ADR-007).
- * Cinco traços finos (PIS, Cofins, IPI, ICMS e ISS) convergem em dois blocos (CBS e IBS), num quadrado
- * azul-noite. O traço do meio se divide em "Y", entrando nos dois. Mesmo desenho do favicon (app/icon.svg).
- * Cores: traços em areia, CBS em azul-claro, IBS em terracota viva (orange-warm-40). Decorativo: o nome
- * escrito ao lado é que dá o nome acessível.
+ * Marca do Pergunte à Reforma: "cinco viram dois" na risografia editorial (ADR-009).
+ * Cinco tiras kraft com contorno de tinta (PIS, Cofins, IPI, ICMS e ISS) entram numa dobra e saem como
+ * dois blocos: CBS em cobalto e IBS cortado na diagonal em barro e sol. Quadrado de papel sem raio, com a
+ * sombra de tinta deslocada. Mesmo desenho do favicon (app/icon.svg). Sem filtros: fica nítido a 16 px.
+ * Decorativo: o nome escrito ao lado é que dá o nome acessível.
  */
+const TIRAS = ["M5.5 4.5L11.5 13.5", "M24.5 4.5L18.5 13.5", "M10.25 4.5L13.25 13.5", "M19.75 4.5L16.75 13.5", "M15 4.5V13.5"];
+
 export function Simbolo({ tamanho = 32 }: { tamanho?: number }) {
   return (
     <svg width={tamanho} height={tamanho} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="7" fill="var(--noite)" />
-      <g fill="none" stroke="var(--areia-2)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4.5 5V7.5L9 17" />
-        <path d="M10.25 5V7.5L11.5 17" />
-        <path d="M16 5V9.5L13.5 17M16 9.5L18.5 17" />
-        <path d="M21.75 5V7.5L20.5 17" />
-        <path d="M27.5 5V7.5L23 17" />
+      <rect x="3.5" y="3.5" width="28.5" height="28.5" fill="var(--riso-tinta)" />
+      <rect x="1.25" y="1.25" width="27.5" height="27.5" fill="var(--riso-papel)" stroke="var(--riso-tinta)" strokeWidth="2.5" />
+      {/* cada tira: tinta por baixo, kraft por cima (em pares, para as cinco ficarem separadas) */}
+      <g fill="none">
+        {TIRAS.map((d) => (
+          <g key={d}>
+            <path d={d} stroke="var(--riso-tinta)" strokeWidth="4" />
+            <path d={d} stroke="var(--riso-kraft)" strokeWidth="2.5" />
+          </g>
+        ))}
       </g>
-      <rect x="6.5" y="16.5" width="9" height="10" rx="1.6" fill="var(--primaria-clara)" />
-      <rect x="16.5" y="16.5" width="9" height="10" rx="1.6" fill="var(--terracota-viva)" />
+      <rect x="9" y="12.5" width="12" height="2.5" fill="var(--riso-tinta)" />
+      <rect x="6" y="19" width="9" height="8" fill="var(--riso-tinta)" />
+      <rect x="4.5" y="17.5" width="9" height="8" fill="var(--riso-cobalto)" />
+      <rect x="17.5" y="19" width="9" height="8" fill="var(--riso-tinta)" />
+      <path d="M16 17.5H25L16 25.5Z" fill="var(--riso-barro)" />
+      <path d="M25 17.5V25.5H16Z" fill="var(--riso-sol)" />
     </svg>
   );
 }
 
-/** Símbolo + nome. "Reforma" em terracota clara (6:1 sobre o noite). */
+/** Símbolo + nome. "Reforma" em tinta sobre marca-texto sol (9,1:1): o sol nunca é cor de letra. */
 export function Marca() {
   return (
     <>

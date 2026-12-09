@@ -1,6 +1,6 @@
 # ADR-007 — Identidade: marca "cinco viram dois" e cabeçalho azul-noite + terracota
 
-**Status:** aceita · **Data:** 18/11/2026
+**Status:** aceita, em parte revogada pela ADR-009 (desenho do símbolo, terracota em "Reforma", formas das margens) · **Data:** 18/11/2026
 
 ## Contexto
 O usuário achou feios o cabeçalho (branco, depois areia), a logo (um recibo azul genérico) e as formas das margens (mostarda, azul e oliva soltos). Pediu algo que lembre a nova reforma, usando as cores que já existem na paleta da ADR-006. As decisões vieram de uma conversa de perguntas e respostas sobre cor e identidade.

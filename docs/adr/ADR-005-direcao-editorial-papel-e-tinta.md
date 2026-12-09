@@ -1,6 +1,6 @@
 # ADR-005 — Direção visual "Papel e tinta" (substitui "Claro e vivo")
 
-**Status:** aceita · **Data:** 18/11/2026
+**Status:** aceita, em parte revogada pela ADR-009 (âmbar = simulação) · **Data:** 18/11/2026
 
 ## Contexto
 O público principal passou a ser o **cidadão curioso**: quem quer entender a reforma, não só tirar um número. A direção "Claro e vivo" (branco + azul forte, Inter/Manrope, cartões arredondados com sombra) funcionava para a calculadora, mas lia como um SaaS genérico e escondia a parte explicativa. Também chegaram dois componentes novos (`Design novo/`): uma estante de livros como introdução e uma caixa que se abre e revela um papel.

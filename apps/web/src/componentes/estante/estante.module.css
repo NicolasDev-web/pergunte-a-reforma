@@ -1,21 +1,389 @@
 /*
- * Estante e livro. Materiais (papel do miolo, madeira) ficam como tokens locais; os tecidos e as
- * lâminas de cada livro vêm de livros.tsx. Nenhum livro usa âmbar: âmbar é só para "simulação".
+ * "Entenda a reforma" (ADR-009): estante em papel chapado, capítulos em leitura corrida e o livro animado
+ * opcional. Sem madeira, sem gradiente: cor chapada, contorno de tinta e sombra deslocada.
  */
-.estante,
+.entenda,
 .mesa {
-  --miolo: var(--papel-livro);
-  --miolo-tinta: #3a342c;
-  --miolo-tinta-forte: #221e19;
-  --miolo-apagado: var(--tinta-2); /* 5,9:1 sobre o miolo (o #7d7466 dava 3,9) */
-  --orelha: #e3d9c5;
-  --madeira-topo-1: #a07b55;
-  --madeira-topo-2: #8a6644;
-  --madeira-frente-1: #6d4f33;
-  --madeira-frente-2: #553d27;
-  --lado-folhas: #e3d9c2;
-  --mesa-fundo: var(--noite);
+  --miolo: var(--cartao);
+  --miolo-tinta: var(--tinta);
+  --miolo-tinta-forte: var(--tinta);
+  --miolo-apagado: var(--tinta-2);
   --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ───────── Topo: a estante dentro da cena ───────── */
+.topo {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--riso-mata);
+  background-image: radial-gradient(circle, rgb(31 28 23 / 0.25) 1.3px, transparent 1.8px);
+  background-size: 11px 11px;
+  border-bottom: 3px solid var(--tinta);
+}
+/* chão de papel kraft: a estante é ele */
+.topo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  background: var(--kraft);
+  border-top: 3px solid var(--tinta);
+}
+.topoGrade {
+  position: relative;
+  z-index: 1;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 48px 24px 41px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 32px 48px;
+  align-items: end;
+}
+.topoGrade > :first-child {
+  align-self: center;
+  margin-bottom: 20px;
+}
+.estante {
+  position: relative;
+}
+.sol {
+  position: absolute;
+  width: 270px;
+  height: 270px;
+  right: -40px;
+  bottom: 40px;
+  border-radius: 50%;
+  background: var(--sol);
+}
+.fileira {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+.lombada {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--tinta);
+  border-bottom-width: 0;
+  box-shadow: 6px 0 0 var(--tinta);
+  text-decoration: none;
+  transition: translate 250ms var(--ease);
+}
+.fileira li:nth-child(even) .lombada {
+  rotate: 1.5deg;
+}
+.lombada:hover,
+.lombada:focus-visible {
+  translate: 0 -14px;
+  border-bottom-width: 3px;
+}
+.lombada:focus-visible {
+  outline-color: var(--cartao);
+}
+.lombada span {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.1;
+  text-align: center;
+  padding: 8px 0;
+}
+
+/* ───────── Capítulos em leitura corrida ───────── */
+.capitulo {
+  scroll-margin-top: 70px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 66ch) minmax(0, 1fr);
+}
+.capituloCab {
+  position: relative;
+  grid-column: 1 / -1;
+  margin-top: 40px;
+  padding: 30px 24px 26px;
+  border-block: 3px solid var(--tinta);
+}
+.capitulo:first-of-type .capituloCab {
+  margin-top: 0;
+  border-top: none;
+}
+.capituloCabDentro {
+  max-width: 66ch;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: var(--serif);
+  font-size: 19px;
+}
+.capituloCab h2 {
+  font-size: clamp(30px, 4.4vw, 46px);
+  line-height: 1.08;
+}
+.capituloCab button:focus-visible {
+  outline-color: currentColor;
+}
+.leitura {
+  grid-column: 2;
+  min-width: 0;
+  padding: 32px 0 8px;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.65;
+}
+@media (max-width: 900px) {
+  .capitulo {
+    grid-template-columns: 16px minmax(0, 1fr) 16px;
+  }
+  .topoGrade {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 26px 16px 41px;
+  }
+  .lombada span {
+    font-size: 15px;
+  }
+}
+.fim {
+  max-width: 66ch;
+  margin: 48px auto 72px;
+  padding: 24px 16px 0;
+  border-top: 3px solid var(--tinta);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* ───────── Peças desenhadas com a própria informação (página e livro) ───────── */
+.troca,
+.tempo,
+.destinos,
+.cadeia,
+.setores {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  font-family: var(--fonte);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.troca {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.troca li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  break-inside: avoid;
+}
+.antigos {
+  display: inline-flex;
+  gap: 8px;
+}
+.antigo {
+  display: inline-block;
+  padding: 6px 12px;
+  background: var(--kraft);
+  border: 2px solid var(--tinta);
+  box-shadow: 3px 3px 0 var(--tinta);
+  rotate: -3deg;
+  text-decoration-thickness: 2px;
+  font-weight: 600;
+}
+.antigo + .antigo {
+  rotate: 2deg;
+}
+.vira {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+.vira::after {
+  content: "→";
+  font-size: 20px;
+  color: var(--tinta);
+}
+.novo {
+  padding: 8px 16px;
+  border: 3px solid var(--tinta);
+  box-shadow: 5px 5px 0 var(--tinta);
+  font-family: var(--serif);
+  font-size: 24px;
+}
+.novoCbs {
+  background: var(--cbs);
+  color: var(--cartao);
+}
+.novoIbs {
+  background: var(--ibs-uf);
+  color: var(--cartao);
+  border-bottom: 10px solid var(--sol);
+}
+.novoIs {
+  background: var(--is);
+  color: var(--cartao);
+}
+.novoTexto {
+  flex-basis: 100%;
+}
+.tempo {
+  display: flex;
+  flex-direction: column;
+}
+.tempo li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 0 0 18px 28px;
+  border-left: 3px solid var(--tinta);
+  margin-left: 8px;
+  break-inside: avoid;
+}
+.tempo li:last-child {
+  border-left-color: transparent;
+}
+.tempo li::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 5px;
+  width: 13px;
+  height: 13px;
+  background: var(--cartao);
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+}
+.tempo li.agora::before {
+  background: var(--sol);
+  width: 17px;
+  height: 17px;
+  left: -12px;
+}
+.tempo li strong {
+  font-family: var(--serif);
+  font-size: 22px;
+}
+.tempo li > span:last-child {
+  flex-basis: 100%;
+}
+.aqui {
+  background: var(--sol);
+  color: var(--tinta);
+  font-family: var(--fonte-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 7px;
+}
+.destinos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  break-inside: avoid;
+}
+.destinos li {
+  flex: 1 1 130px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border: 3px solid var(--tinta);
+  box-shadow: 5px 5px 0 var(--tinta);
+}
+.destinos strong {
+  font-family: var(--serif);
+  font-size: 21px;
+}
+.destinoUf {
+  background: var(--ibs-uf);
+  color: var(--cartao);
+}
+.destinoMun {
+  background: var(--sol);
+  color: var(--tinta);
+}
+.cadeia {
+  counter-reset: etapa;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cadeia li {
+  counter-increment: etapa;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 62px;
+  padding: 0 0 12px 54px;
+  break-inside: avoid;
+}
+.cadeia li::before {
+  content: counter(etapa);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--sol);
+  color: var(--tinta);
+  border: 2px solid var(--tinta);
+  box-shadow: 3px 3px 0 var(--tinta);
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+}
+.cadeia li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 44px;
+  bottom: 4px;
+  border-left: 4px dotted var(--tinta);
+}
+.cadeia strong {
+  font-size: 17px;
+}
+.setores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 22px 18px;
+  margin-top: 22px;
+}
+.setores li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 10px;
+  border-top: 8px solid var(--riso-mata);
+  break-inside: avoid;
+}
+.setores strong {
+  font-size: 16px;
+}
+.reducao {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 /* ───────── Página de papel ───────── */
@@ -34,12 +402,10 @@
   }
 }
 .folhaEsq {
-  border-radius: 3px 0 0 3px;
-  box-shadow: inset -28px 0 28px -24px rgb(0 0 0 / 0.28);
+  border-right: 2px solid var(--tinta);
 }
 .folhaDir {
-  border-radius: 0 3px 3px 0;
-  box-shadow: inset 28px 0 28px -24px rgb(0 0 0 / 0.28);
+  border-left: 1px solid var(--tinta);
 }
 .cabecaPagina,
 .folio,
@@ -84,12 +450,10 @@
   height: 100%;
 }
 .guardaEsq {
-  border-radius: 3px 0 0 3px;
-  box-shadow: inset -28px 0 28px -24px rgb(0 0 0 / 0.35);
+  border-right: 2px solid var(--tinta);
 }
 .guardaDir {
-  border-radius: 0 3px 3px 0;
-  box-shadow: inset 28px 0 28px -24px rgb(0 0 0 / 0.35);
+  border-left: 1px solid var(--tinta);
 }
 
 /* ───────── O livro ───────── */
@@ -120,15 +484,15 @@
 }
 .metadeEsq {
   visibility: hidden;
-  border-radius: 6px 0 0 6px;
+  border-radius: 2px 0 0 2px;
   padding-right: 0;
 }
 .metadeDirLarga {
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 2px 2px 0;
   padding-left: 0;
 }
 .metadeDirEstreita {
-  border-radius: 6px;
+  border-radius: 2px;
 }
 .relativo {
   position: relative;
@@ -144,11 +508,11 @@
 }
 .sombraCapaEsq {
   right: 0;
-  background: linear-gradient(270deg, rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.12) 60%, rgb(0 0 0 / 0));
+  background: rgb(31 28 23 / 0.18);
 }
 .sombraCapaDir {
   left: 0;
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.12) 60%, rgb(0 0 0 / 0));
+  background: rgb(31 28 23 / 0.18);
 }
 .medida {
   pointer-events: none;
@@ -212,8 +576,7 @@
   bottom: 0;
   width: 24px;
   height: 24px;
-  background: var(--orelha);
-  box-shadow: 0 0 4px rgb(0 0 0 / 0.2);
+  background: var(--kraft);
   transition:
     width 300ms var(--ease),
     height 300ms var(--ease);
@@ -263,13 +626,13 @@
 .faceMioloDir {
   position: absolute;
   inset: 0;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 2px 2px 0;
   padding: 10px 10px 10px 0;
 }
 .faceMioloEsq {
   position: absolute;
   inset: 0;
-  border-radius: 6px 0 0 6px;
+  border-radius: 2px 0 0 2px;
   padding: 10px 0 10px 10px;
 }
 .escuroDir,
@@ -281,10 +644,10 @@
   opacity: 0;
 }
 .escuroDir {
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 2px 2px 0;
 }
 .escuroEsq {
-  border-radius: 6px 0 0 6px;
+  border-radius: 2px 0 0 2px;
 }
 .capaFora,
 .contracapaFora {
@@ -299,12 +662,12 @@
 }
 .capaFora {
   gap: 24px;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 2px 2px 0;
   padding: 0 48px;
 }
 .contracapaFora {
   gap: 20px;
-  border-radius: 6px 0 0 6px;
+  border-radius: 2px 0 0 2px;
   padding: 0 56px;
 }
 .filete {
@@ -352,174 +715,6 @@
   border-radius: 1px;
 }
 
-/* ───────── A estante ───────── */
-.estante {
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 24px 0 0;
-}
-.fileira {
-  display: flex;
-  height: 380px;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 3px;
-  padding: 0 24px;
-  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.25));
-}
-.lombada {
-  display: flex;
-  flex-shrink: 0;
-  transform-origin: bottom;
-  cursor: pointer;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  border: none;
-  border-radius: 2px;
-  padding: 12px 0;
-  font: inherit;
-  transition:
-    translate 500ms var(--ease),
-    rotate 500ms var(--ease);
-  outline: none;
-}
-.lombada:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--papel),
-    0 0 0 5px var(--ocre);
-}
-.puxada {
-  translate: 0 -20px;
-}
-.assentando {
-  animation: assentar 420ms;
-}
-.faixas {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 3px;
-  padding: 0 8px;
-  opacity: 0.6;
-}
-.faixas > span {
-  height: 1px;
-  background: currentColor;
-}
-.tituloLombada {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  max-height: 220px;
-  rotate: 180deg;
-  text-align: left;
-  font-family: var(--serif);
-  font-size: 14px;
-  line-height: 18px;
-  writing-mode: vertical-rl;
-}
-.pe {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.rotuloLombada {
-  rotate: 180deg;
-  font-family: var(--fonte-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  opacity: 0.75;
-  writing-mode: vertical-rl;
-}
-.prateleiraTopo {
-  height: 8px;
-  border-radius: 2px 2px 0 0;
-  background: linear-gradient(var(--madeira-topo-1), var(--madeira-topo-2));
-}
-.prateleiraFrente {
-  height: 12px;
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(var(--madeira-frente-1), var(--madeira-frente-2));
-  box-shadow: 0 14px 24px -12px rgb(0 0 0 / 0.5);
-}
-.dica {
-  margin: 14px 0 0;
-  text-align: center;
-  font-size: 14px;
-  color: var(--tinta-2);
-}
-
-/* Livro voando de volta ao vão. */
-.voando {
-  pointer-events: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 70;
-  will-change: offset-distance;
-}
-.solido {
-  position: relative;
-  height: 100%;
-  width: 100%;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-.voandoContracapa {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  border-radius: 6px 0 0 6px;
-  padding: 0 56px;
-  text-align: center;
-}
-.blocoFolhas {
-  position: absolute;
-  top: 0;
-  left: 100%;
-  height: 100%;
-  transform-origin: left;
-  border-radius: 0 2px 2px 0;
-  background:
-    linear-gradient(90deg, rgb(0 0 0 / 0.24), rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.14)),
-    repeating-linear-gradient(90deg, var(--lado-folhas) 0 1px, var(--miolo) 1px 3px);
-}
-.voandoLombada {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  height: 100%;
-  transform-origin: left;
-  flex-direction: column;
-  justify-content: space-between;
-  border-radius: 2px 0 0 2px;
-  padding: 12px 0;
-}
-.voandoCapa {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  border-radius: 0 6px 6px 0;
-  padding: 0 48px;
-  text-align: center;
-  box-shadow: 0 24px 40px -16px rgb(0 0 0 / 0.45);
-}
-
 /* ───────── A mesa (o livro aberto em tela cheia) ───────── */
 .mesa {
   position: fixed;
@@ -527,8 +722,8 @@
   z-index: 60;
   display: flex;
   flex-direction: column;
-  background: var(--mesa-fundo);
-  color: #f3efe6;
+  background: var(--noite);
+  color: var(--papel);
   overflow-x: clip;
   overflow-y: auto;
 }
@@ -539,7 +734,10 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 12px 20px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  border-bottom: 2px solid var(--tinta);
+}
+.mesaBarra button:focus-visible {
+  outline-color: var(--papel);
 }
 .mesaTitulo {
   display: flex;
@@ -549,43 +747,11 @@
 .mesaTitulo strong {
   font-family: var(--serif);
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .mesaTitulo span {
   font-size: 13px;
-  color: rgb(243 239 230 / 0.7);
-}
-.mesaAcoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.mesaBotao {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--raio-p);
-  border: 1px solid rgb(255 255 255 / 0.25);
-  background: transparent;
-  color: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-}
-.mesaBotao:hover {
-  border-color: rgb(255 255 255 / 0.6);
-  color: #fff;
-}
-.mesaBotaoPri {
-  background: #f3efe6;
-  border-color: #f3efe6;
-  color: var(--tinta);
-}
-.mesaBotaoPri:hover {
-  background: #fff;
-  color: var(--tinta);
+  color: var(--kraft);
 }
 .mesaPalco {
   flex: 1;
@@ -594,22 +760,9 @@
   justify-content: center;
   padding: 24px 16px 40px;
 }
-.leituraCorrida {
+.mesaLivro {
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  background: var(--miolo);
-  color: var(--miolo-tinta);
-  border-radius: 6px;
-  padding: 40px clamp(20px, 5vw, 56px) 48px;
-  font-family: var(--serif);
-  font-size: 19px;
-  line-height: 1.65;
-}
-.leituraCorrida h2 {
-  font-size: 30px;
-  margin-bottom: 20px;
-  color: var(--miolo-tinta-forte);
+  color: var(--tinta);
 }
 .fimLivro {
   display: flex;
@@ -622,28 +775,6 @@
 }
 .fimLivro p {
   margin: 0;
-}
-.fimAcoes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  font-family: var(--fonte);
-  font-size: 14px;
-}
-.fimAcoes a,
-.fimAcoes button {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: var(--raio-p);
-  border: 1px solid var(--miolo-apagado);
-  background: transparent;
-  color: var(--miolo-tinta-forte);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  font: inherit;
 }
 .rosto {
   display: flex;
@@ -665,9 +796,9 @@
   color: var(--miolo-tinta-forte);
 }
 .rostoFilete {
-  height: 1px;
   width: 48px;
-  background: rgb(34 30 25 / 0.3);
+  background: var(--tinta);
+  height: 3px;
 }
 
 /* Tipografia do miolo (usada pelos livros) */
@@ -696,7 +827,7 @@
 .lei {
   margin: 12px 0 0;
   padding-left: 14px;
-  border-left: 2px solid var(--azul);
+  border-left: 2px solid var(--acao);
   font-style: italic;
 }
 .fonte {
@@ -714,46 +845,12 @@
     transform: perspective(1600px) translateY(90px) rotateX(18deg) scale(0.94);
   }
 }
-/* O livro cai no vão e quica três vezes, cada vez com um terço da anterior: é o que dá a sensação de peso. */
-@keyframes assentar {
-  0% {
-    transform: translateY(0) rotate(0deg);
-    animation-timing-function: cubic-bezier(0, 0.6, 0.4, 1);
-  }
-  28% {
-    transform: translateY(-13px) rotate(1.3deg);
-    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.4);
-  }
-  56% {
-    transform: translateY(0) rotate(0deg);
-    animation-timing-function: cubic-bezier(0, 0.6, 0.4, 1);
-  }
-  74% {
-    transform: translateY(-5px) rotate(0.5deg);
-    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.4);
-  }
-  88% {
-    transform: translateY(0) rotate(0deg);
-    animation-timing-function: cubic-bezier(0, 0.6, 0.4, 1);
-  }
-  95% {
-    transform: translateY(-1.5px) rotate(0.15deg);
-    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.4);
-  }
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .livro,
-  .assentando {
+  .livro {
     animation: none;
   }
-}
-@media (max-width: 520px) {
-  .fileira {
-    height: 340px;
-    padding: 0 8px;
-    gap: 2px;
+  .lombada {
+    transition: none;
   }
 }

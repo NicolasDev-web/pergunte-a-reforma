@@ -13,7 +13,7 @@ export const IconeSeta = ({ tamanho }: P) => (
   </svg>
 );
 export const IconeCheck = ({ tamanho = 16 }: P) => (
-  <svg {...base(tamanho)} stroke="var(--azul)" strokeWidth={2.4} strokeLinecap="round">
+  <svg {...base(tamanho)} stroke="var(--acao)" strokeWidth={2.4} strokeLinecap="round">
     <path d="M5 12l5 5 9-10" />
   </svg>
 );

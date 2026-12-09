@@ -5,8 +5,7 @@ import { Marca } from "./Marca";
 
 const ABAS = [
   { href: "/", nome: "Calcular" },
-  { href: "/o-que-muda", nome: "O que muda" },
-  { href: "/como-funciona", nome: "Como funciona" },
+  { href: "/entenda", nome: "Entenda a reforma" },
   { href: "/conectar", nome: "Usar no seu chat" },
 ];
 

@@ -91,7 +91,7 @@ export function hojeISO(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Mesma data em 2027 (para o botão "E em 2027?"). */
+/** Mesma data em 2027 (para o bloco "2027 (simulação)"). */
 export function em2027(iso: string): string {
   const [, m, d] = iso.split("-");
   return `2027-${m}-${m === "02" && d === "29" ? "28" : d}`;
@@ -105,7 +105,7 @@ export function lerValor(texto: string): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-/** O papel que sai da caixa no Raio-X: só strings do motor e do core, formatadas para a tela. */
+/** A nota que a pessoa baixa em "Compartilhar": só strings do motor e do core, formatadas para a tela. */
 export interface NotaSimulacao {
   referencia: string;
   /** "R$ 12,40": totais.vTributos. */
@@ -117,6 +117,8 @@ export interface NotaSimulacao {
   local: string;
   data: string;
   itens: { rotulo: string; valor: string; erro: boolean }[];
+  /** A fundamentação legal dos itens, sem repetir. */
+  lei: string[];
   /** Itens que não couberam no papel ("+ N itens"). */
   mais: number;
   carimbo: { texto: string; tipo: "simulacao" | "teste" | "oficial" };
@@ -127,11 +129,12 @@ export const ITENS_NA_NOTA = 5;
 
 export function notaDaSimulacao(r: Resultado): NotaSimulacao {
   const ano = r.data.slice(0, 4);
+  // Os mesmos rótulos da tela (fluxo.ts › rotuloAno).
   const carimbo: NotaSimulacao["carimbo"] = !r.cenario.oficial
-    ? { texto: "Simulação", tipo: "simulacao" }
+    ? { texto: `${ano} (simulação)`, tipo: "simulacao" }
     : ano === "2026"
-      ? { texto: "2026 · teste", tipo: "teste" }
-      : { texto: `${ano} · oficial`, tipo: "oficial" };
+      ? { texto: "2026 (teste)", tipo: "teste" }
+      : { texto: ano, tipo: "oficial" };
   return {
     referencia: `Nº ${r.idCalculo.slice(0, 8).toUpperCase()}`,
     tributos: reais(r.totais.vTributos),
@@ -145,26 +148,10 @@ export function notaDaSimulacao(r: Resultado): NotaSimulacao {
       erro: it.erros.length > 0,
     })),
     mais: Math.max(0, r.itens.length - ITENS_NA_NOTA),
+    lei: [...new Set(r.itens.flatMap((it) => (it.erros.length ? [] : (citacao(it.fundamentacao) ?? []))))],
     carimbo,
     versaoMotor: r.versaoMotor,
   };
-}
-
-/**
- * O que o "Calcular" (ou Enter) da busca faz. A IA só entra quando a pessoa escolhe "Perguntar à IA"
- * explicitamente (auditoria UX-001: antes, Enter sem sugestão escolhida ia para a IA e pedia chave).
- *  - destaque numa sugestão → escolhe essa;
- *  - destaque na linha "Perguntar à IA" (índice = total de sugestões) → IA;
- *  - sem destaque e com sugestões → a primeira (a mais provável);
- *  - sem sugestões → avisa que não achou, sem chamar a IA.
- */
-export type DecisaoBusca = { tipo: "vazio" } | { tipo: "escolher"; indice: number } | { tipo: "ia" } | { tipo: "nao-achou" };
-export function decidirBusca(texto: string, totalSugestoes: number, destaque: number): DecisaoBusca {
-  if (!texto.trim()) return { tipo: "vazio" };
-  if (destaque >= 0 && destaque < totalSugestoes) return { tipo: "escolher", indice: destaque };
-  if (destaque >= 0 && destaque === totalSugestoes) return { tipo: "ia" };
-  if (totalSugestoes > 0) return { tipo: "escolher", indice: 0 };
-  return { tipo: "nao-achou" };
 }
 
 /** "Arroz descascado › Parboilizado": os dois níveis acima do item, para "Parboilizado" ou "De aviação" fazerem sentido (UX-003). */

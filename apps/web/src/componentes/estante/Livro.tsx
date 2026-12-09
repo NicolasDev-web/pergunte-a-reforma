@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { fold, polygon, ramp, type Pt } from "./papel";
+import { fold, polygon, type Pt } from "./papel";
 import s from "./estante.module.css";
 
 /* ───────────── Livro: capas com dobradiça, folhas que dobram ───────────── */
@@ -34,10 +34,6 @@ const damp = (k: number) => 2 * Math.sqrt(k);
 // Tábuas em perspectiva: com d = 3600px, uma tábua de ~500px em pé cresce no máximo 1,16×.
 const EYE = 3600;
 const THICKNESS = 8; // px ≈ 2,5 mm de tábua
-
-/** Tecido com a luz perto da lombada: uma borda escura e um brilho fino logo depois. */
-export const spineLight = (dir: "90deg" | "270deg", cloth: string) =>
-  `linear-gradient(${dir}, rgb(0 0 0/.35), rgb(255 255 255/.1) 3%, rgb(0 0 0/0) 7%), ${cloth}`;
 
 /** Índice físico do verso liso de uma folha. */
 const BLANK = -3;
@@ -193,8 +189,8 @@ export function Livro({
     return () => observer.disconnect();
   }, []);
 
-  // Guarda colada por dentro das capas: papel tingido de leve com a cor do tecido.
-  const endpaper = `linear-gradient(rgb(243 236 221/.8), rgb(243 236 221/.8)), ${cloth}`;
+  // Guarda colada por dentro das capas: kraft chapado (ADR-009: sem gradiente).
+  const endpaper = "var(--kraft)";
 
   const total = box.pages + 2; // folha de rosto + páginas do texto + página final
   const last = wide ? Math.floor(total / 2) : total - 1;
@@ -363,25 +359,14 @@ export function Livro({
     const ey = image(0, 1);
 
     const lift = Math.sin(Math.PI * f.progress);
-    const away = { x: -f.n.x, y: -f.n.y };
-
+    // Risografia: o volume da folha virando é uma sombra chapada, sem degradê.
     frontEl.current!.style.clipPath = polygon(f.flat.map(frontLocal));
-    frontShade.current!.style.background = ramp(frontVec(f.n), frontLocal(f.m), W, H, [
-      [`rgb(0 0 0/${0.16 * lift})`, 0],
-      ["rgb(0 0 0/0)", 36],
-    ]);
+    frontShade.current!.style.background = "none";
     castEl.current!.style.clipPath = polygon(f.flap.map(frontLocal));
-    castEl.current!.style.background = ramp(frontVec(away), frontLocal(f.m), W, H, [
-      [`rgb(0 0 0/${0.1 + 0.3 * lift})`, 0],
-      ["rgb(0 0 0/0)", 24 + 90 * lift],
-    ]);
+    castEl.current!.style.background = `rgb(31 28 23/${0.12 + 0.1 * lift})`;
     backEl.current!.style.transform = `matrix(${ex.x - o.x}, ${ex.y - o.y}, ${ey.x - o.x}, ${ey.y - o.y}, ${o.x}, ${o.y})`;
     backEl.current!.style.clipPath = polygon(f.flap.map(backLocal));
-    backShade.current!.style.background = ramp(backVec(away), backLocal(f.m), W, H, [
-      [`rgb(0 0 0/${0.22 * lift})`, 0],
-      [`rgb(255 255 255/${0.28 * lift})`, 10 + 10 * lift],
-      ["rgb(255 255 255/0)", 30 + 40 * lift],
-    ]);
+    backShade.current!.style.background = `rgb(31 28 23/${0.08 * lift})`;
     return f.M;
   };
 
@@ -433,8 +418,8 @@ export function Livro({
     const { front, back } = boards.current;
     if (dir === "shelve") {
       const shut = (front.θ === 0 && front.ω === 0) || (back.θ === Math.PI && back.ω === 0);
-      if (shut) return putAway();
-      if (!open) return;
+      // Ainda abrindo (ou fechando): guarda na hora, para o Esc e o botão nunca serem ignorados.
+      if (shut || !open) return putAway();
       afterRest.current = putAway;
       return flip("close");
     }
@@ -760,7 +745,7 @@ export function Livro({
           <div
             className={s.contracapaFora}
             style={{
-              background: spineLight("270deg", cloth),
+              background: cloth,
               color: foil,
               transform: `rotateY(180deg) translateZ(${THICKNESS}px)`,
             }}
@@ -775,7 +760,7 @@ export function Livro({
             style={{
               width: THICKNESS,
               transform: "rotateY(90deg)",
-              background: `linear-gradient(90deg, rgb(0 0 0/.3), rgb(0 0 0/.12)), ${cloth}`,
+              background: "var(--tinta)",
             }}
           >
             <span ref={backEdgeShade} className={s.escuro} />
@@ -785,10 +770,7 @@ export function Livro({
 
       {/* Capa: fechada sobre a metade direita (θ = 0), aberta à esquerda (θ = π). */}
       <div ref={frontBoard} aria-hidden className={s.capa}>
-        <div
-          className={s.capaFora}
-          style={{ background: spineLight("90deg", cloth), color: foil, transform: `translateZ(${THICKNESS}px)` }}
-        >
+        <div className={s.capaFora} style={{ background: cloth, color: foil, transform: `translateZ(${THICKNESS}px)` }}>
           <span className={s.filete} />
           <p className={s.tituloCapa}>{title}</p>
           <span className={s.filete} />
@@ -806,7 +788,7 @@ export function Livro({
           style={{
             width: THICKNESS,
             transform: "rotateY(-90deg)",
-            background: `linear-gradient(90deg, rgb(0 0 0/.3), rgb(0 0 0/.12)), ${cloth}`,
+            background: "var(--tinta)",
           }}
         >
           <span ref={frontEdgeShade} className={s.escuro} />
@@ -815,5 +797,3 @@ export function Livro({
     </div>
   );
 }
-
-export { EYE };

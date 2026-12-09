@@ -1,10 +1,15 @@
 "use client";
-import dynamic from "next/dynamic";
-import { useState } from "react";
+/**
+ * O resultado em três camadas: a frase (para qualquer pessoa), o que muda em 2027 (tracejado = simulação)
+ * e, atrás de um clique, o cálculo e a lei. O "Modo contador" acrescenta os códigos.
+ * Todo número vem do motor (ou das somas do core); a tela só escreve as frases em volta.
+ */
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { BobinaInicio } from "../arte/CenaInicio";
 import { IconeInfo, IconeLei } from "../Icones";
+import { Compartilhar } from "./Compartilhar";
+import type { Pedido } from "./Ficha";
 import {
-  base,
-  cargaItem,
   citacao,
   COR,
   dataBR,
@@ -17,412 +22,469 @@ import {
   tributos,
   type Resultado,
 } from "./formatar";
-
-// A caixa (3D + motion) só carrega no navegador, e só quando aparece um Raio-X.
-const CaixaRaioX = dynamic(() => import("../caixa/CaixaRaioX"), { ssr: false });
-
-export function SeloAno({ r }: { r: Resultado }) {
-  const ano = r.data.slice(0, 4);
-  return r.cenario.oficial ? (
-    <span className="selo selo-oficial">{ano} · oficial</span>
-  ) : (
-    <span className="selo selo-simulacao">{ano} · simulação</span>
-  );
-}
-
-function Barra({ itemLinhas }: { itemLinhas: ReturnType<typeof tributos> }) {
-  const l = larguras(itemLinhas);
-  return (
-    <div className="barra" aria-hidden="true">
-      {l.map((x, i) => (
-        <div key={i} style={{ width: `${x.pct}%`, background: x.cor }} />
-      ))}
-    </div>
-  );
-}
+import { ERRO, eTeste2026, FRASE_TESTE, manchete, rotuloAno, textoSubstituicao } from "./fluxo";
+import { Respostas } from "./Respostas";
 
 export type Variante = Resultado | "carregando" | "erro";
+type Item = Resultado["itens"][number];
 
-/** Uma linha curta que explica o número (antes era um bloco repetido no cartão e no painel). */
-function NotaAno({ r }: { r: Resultado }) {
-  if (r.cenario.oficial && r.data.startsWith("2026"))
-    return <p className="nota-ano">2026 é ano-teste: o valor é compensado e não aumenta o que você paga.</p>;
-  if (!r.cenario.oficial) return <p className="nota-ano nota-sim">Simulação: {r.cenario.descricao}</p>;
-  return null;
-}
-
-/**
- * O número principal, lado a lado: hoje (o cálculo pedido) e, quando ele é de 2026, o mesmo cálculo em 2027
- * com as alíquotas de exemplo da Receita (variante calculada pelo motor). Nada de número que não venha do motor.
- */
-function DoisNumeros({
-  r,
-  valor,
-  carga,
-  depois,
-  emDepois,
-  sufixo = "do valor",
-}: {
+export function CartaoResultado(props: {
   r: Resultado;
-  valor: string;
-  carga?: string;
+  /** A entrada usada, para editar e recalcular. */
+  pedido?: Pedido;
+  /** O mesmo cálculo em 2027 (só quando o resultado é o de teste de 2026). */
   depois?: Variante;
-  emDepois: (d: Resultado) => { valor: string; carga?: string };
-  sufixo?: string;
+  contador: boolean;
+  onContador: (ligado: boolean) => void;
+  ocupado: boolean;
+  iaDisponivel: boolean;
+  onRecalcular: (p: Pedido) => Promise<string | undefined>;
+  onPerguntar: (texto: string) => void;
+  /** Muda quando o foco deve ir para o título (resultado novo ou recalculado). */
+  pedidoFoco?: number;
 }) {
-  const ano = r.data.slice(0, 4);
-  const rotuloHoje = !r.cenario.oficial ? `${ano} · simulação` : ano === "2026" ? "Hoje · 2026, teste" : `${ano} · oficial`;
-  const mostra2027 = r.cenario.oficial && ano === "2026" && depois !== "erro";
-  const d = typeof depois === "object" ? emDepois(depois) : undefined;
+  const { r } = props;
+  const id = useId();
+  const um = r.itens.length === 1 ? r.itens[0]! : undefined;
+  const todosComErro = r.itens.every((it) => it.erros.length);
+  const [editando, setEditando] = useState<"item" | "valor" | "cidade" | "data">();
+  /** O item com o cálculo aberto (nenhum, por padrão) e a aba. */
+  const [aberto, setAberto] = useState<number>();
+  const [aba, setAba] = useState<Aba>("calculo");
+  const titulo = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!props.pedidoFoco) return;
+    titulo.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [props.pedidoFoco]);
+
+  const frase = manchete(r);
+  const total = um ? totalItem(um) : r.totais.vTributos;
+  const teste = eTeste2026(r);
+
+  const abrir = (i: number, a: Aba) => {
+    setAberto(aberto === i && aba === a ? undefined : i);
+    setAba(a);
+  };
+
   return (
-    <div className={`dois-numeros${mostra2027 ? "" : " um-numero"}`}>
-      <div className="numero">
-        <span className="numero-rotulo">{rotuloHoje}</span>
-        <strong className="valor num">{reais(valor)}</strong>
-        <span className="numero-carga">{carga ? `${porcento(carga)} ${sufixo}` : "de tributos"}</span>
+    <article className="resultado" aria-labelledby={`${id}-titulo`} aria-busy={props.ocupado}>
+      <div className="topo-resultado">
+        {props.pedido && (
+          <Respostas
+            r={r}
+            pedido={props.pedido}
+            ocupado={props.ocupado}
+            iaDisponivel={props.iaDisponivel}
+            onRecalcular={props.onRecalcular}
+            onPerguntar={props.onPerguntar}
+            aberta={editando}
+            onAberta={setEditando}
+          />
+        )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={props.contador}
+          className="interruptor"
+          onClick={() => props.onContador(!props.contador)}
+        >
+          <span className="interruptor-trilho" aria-hidden="true" />
+          Modo contador
+        </button>
       </div>
-      {mostra2027 && (
-        <div className="numero numero-2027" aria-live="polite">
-          <span className="numero-rotulo">Em 2027 · simulação</span>
-          {d ? (
-            <>
-              <strong className="valor num">{reais(d.valor)}</strong>
-              <span className="numero-carga">{d.carga ? `${porcento(d.carga)} ${sufixo}` : "de tributos"}</span>
-            </>
-          ) : (
-            <span className="carregando">
-              <span className="girando" /> Calculando…
+
+      <div className="saida">
+        <BobinaInicio />
+        <div className={`cupom-saida${r.cenario.oficial ? "" : " cupom-simulado"}`}>
+          <div className="saida-cab">
+            <p className="saida-legenda" aria-hidden="true">
+              Tributos novos <span className="ponto" style={{ background: "var(--cbs)" }} /> CBS{" "}
+              <span className="ponto ponto-ibs" /> IBS
+            </p>
+            <span className={`carimbo-ano${r.cenario.oficial ? "" : " carimbo-simulado"}`}>
+              {rotuloAno(r.data, r.cenario.oficial)}
             </span>
+          </div>
+
+          <h2 id={`${id}-titulo`} ref={titulo} tabIndex={-1} className={`manchete${frase.valor ? " com-valor" : ""}`}>
+            {/* "R$" nunca fica numa linha e o número na outra */}
+            <span>{frase.antes.replaceAll("R$ ", "R$\u00a0")}</span>
+            {frase.valor && (
+              <mark className="num" style={{ "--n": frase.valor.length } as CSSProperties}>
+                {frase.valor}
+              </mark>
+            )}
+            <span>{frase.depois}</span>
+          </h2>
+
+          {teste && !todosComErro && Number(total) > 0 && <p className="explicacao">{FRASE_TESTE}</p>}
+          {!r.cenario.oficial && !todosComErro && (
+            <p className="explicacao">
+              {textoSubstituicao(Number(r.data.slice(0, 4)))}{" "}
+              {r.cenario.nome === "personalizado"
+                ? "Conta feita com as alíquotas que você informou."
+                : "Conta feita com alíquotas de exemplo da Receita; as definitivas ainda vão ser fixadas."}
+            </p>
+          )}
+
+          <span className="picote" aria-hidden="true" />
+
+          {um ? (
+            um.erros.length ? (
+              <div className="alerta" role="alert">
+                <IconeInfo />
+                <span>
+                  {ERRO.item}
+                  {props.pedido && (
+                    <button type="button" className="link-btn" onClick={() => setEditando("item")}>
+                      Escolher outra opção
+                    </button>
+                  )}
+                </span>
+              </div>
+            ) : (
+              <div className="motivo">
+                <span>{motivo(um)}.</span>
+                {um.fundamentacao && (
+                  <button
+                    type="button"
+                    className="etiqueta-lei"
+                    aria-expanded={aberto === 0 && aba === "lei"}
+                    aria-controls={`${id}-calculo-0`}
+                    onClick={() => abrir(0, "lei")}
+                  >
+                    <IconeLei />
+                    {citacao(um.fundamentacao)}
+                  </button>
+                )}
+              </div>
+            )
+          ) : (
+            <ListaItens r={r} id={id} aberto={aberto} aba={aba} onAba={setAba} onAbrir={(i) => abrir(i, "calculo")} />
+          )}
+
+          {props.contador && <Codigos r={r} />}
+
+          <span className="picote" aria-hidden="true" />
+
+          <div className="acoes">
+            {um && !um.erros.length && (
+              <button
+                type="button"
+                className="chip"
+                aria-expanded={aberto === 0}
+                aria-controls={`${id}-calculo-0`}
+                onClick={() => (aberto === 0 ? setAberto(undefined) : abrir(0, "calculo"))}
+              >
+                {aberto === 0 ? "Esconder o cálculo" : "Ver o cálculo"}
+              </button>
+            )}
+            {!todosComErro && <Compartilhar r={r} />}
+          </div>
+          {um && (
+            <div id={`${id}-calculo-0`} hidden={aberto !== 0}>
+              {aberto === 0 && <Calculo item={um} aba={aba} onAba={setAba} />}
+            </div>
           )}
         </div>
-      )}
-    </div>
-  );
-}
-
-/** Cartão de um item: os dois números, uma nota curta, o motivo e a lei. O detalhe fica em "Ver a conta". */
-export function CartaoResultado({
-  r,
-  i = 0,
-  onLei,
-  depois,
-}: {
-  r: Resultado;
-  i?: number;
-  onLei?: () => void;
-  depois?: Variante;
-}) {
-  const item = r.itens[i]!;
-  if (item.erros.length) return <ErroItem r={r} i={i} />;
-  const b = base(item);
-  const lei = citacao(item.fundamentacao);
-  return (
-    <article className="resultado" aria-label={`Resultado: ${item.rotulo}`}>
-      <p className="resultado-topo">
-        {item.rotulo}
-        {b ? ` · ${reais(b)}` : ""} · {r.local.nome}/{r.local.uf}
-      </p>
-      <DoisNumeros
-        r={r}
-        valor={totalItem(item)}
-        carga={cargaItem(item)}
-        depois={depois}
-        emDepois={(d) => {
-          const it = d.itens[i] ?? d.itens[0]!;
-          return { valor: totalItem(it), carga: cargaItem(it) };
-        }}
-      />
-      <NotaAno r={r} />
-      <div className="motivo">
-        <span>{motivo(item)}.</span>
-        {lei && (
-          <button type="button" className="etiqueta-lei" onClick={onLei}>
-            <IconeLei />
-            {lei}
-          </button>
-        )}
       </div>
+
+      {/* 2027 é outro pedaço de papel, tracejado, embaixo (lado a lado, parecia "vai subir"). */}
+      {teste && !todosComErro && <Bloco2027 depois={props.depois} />}
     </article>
   );
 }
 
-export function ErroItem({ r, i }: { r: Resultado; i: number }) {
-  const item = r.itens[i]!;
+/** O mesmo cálculo em 2027. Sempre diz que o imposto novo substitui um antigo. */
+function Bloco2027({ depois }: { depois?: Variante }) {
+  const id = useId();
+  const d = typeof depois === "object" ? depois : undefined;
+  const falhou = depois === "erro" || (d && d.itens.every((it) => it.erros.length));
+  const fora = d && !falhou ? d.itens.filter((it) => it.erros.length).length : 0;
+  const valor = d ? (d.itens.length === 1 ? totalItem(d.itens[0]!) : d.totais.vTributos) : undefined;
   return (
-    <div className="alerta" role="alert">
-      <IconeInfo />
-      <span>
-        <strong>{item.rotulo}: a calculadora não aceitou essa classificação.</strong> {item.erros.map((e) => e.titulo).join("; ")}
-        . Tente outra opção do produto na busca.
-      </span>
-    </div>
+    <section className="bloco-2027" aria-labelledby={id}>
+      <h3 id={id}>2027 (simulação)</h3>
+      {falhou ? (
+        <p>Não deu para simular 2027 para este item.</p>
+      ) : valor !== undefined ? (
+        <p className="bloco-valor">
+          <strong className="num" style={{ "--n": reais(valor).length } as CSSProperties}>
+            {reais(valor)}
+          </strong>{" "}
+          de {Number(d!.totais.vIS) > 0 ? "CBS, IBS e IS" : "CBS e IBS"} nesta mesma compra
+          {fora > 0 && ` (${fora} ${fora === 1 ? "item ficou" : "itens ficaram"} de fora)`}
+        </p>
+      ) : (
+        <p className="carregando">
+          <span className="girando" /> Calculando 2027…
+        </p>
+      )}
+      <p>{textoSubstituicao(2027)}</p>
+      {!falhou && <p className="bloco-nota">Com alíquotas de exemplo da Receita; as definitivas ainda vão ser fixadas.</p>}
+    </section>
   );
 }
 
-/** Vários itens: os totais (hoje e 2027) e a lista. A caixa com a nota só aparece quando a pessoa pede. */
-export function RaioX({
-  r,
-  onEscolher,
-  escolhido,
-  depois,
-}: {
+/** Vários itens: cada linha abre o cálculo e a lei daquele item. */
+function ListaItens(props: {
   r: Resultado;
-  onEscolher: (i: number) => void;
-  escolhido?: number;
-  depois?: Variante;
+  id: string;
+  aberto?: number;
+  aba: Aba;
+  onAba: (a: Aba) => void;
+  onAbrir: (i: number) => void;
 }) {
-  const [nota, setNota] = useState(false);
+  const { r } = props;
   const totais = r.itens.map((it) => Number(totalItem(it)));
   const max = Math.max(...totais, 0.0001);
   return (
-    <article className="resultado" aria-label="Raio-X da compra">
-      <p className="resultado-topo">
-        {r.itens.length} itens · {reais(r.totais.vBC)} · {r.local.nome}/{r.local.uf}
-      </p>
-      <DoisNumeros
-        r={r}
-        valor={r.totais.vTributos}
-        carga={r.totais.cargaSobreBase}
-        sufixo="do total"
-        depois={depois}
-        emDepois={(d) => ({ valor: d.totais.vTributos, carga: d.totais.cargaSobreBase })}
-      />
-      <NotaAno r={r} />
-      <div className="raiox-lista">
-        {r.itens.map((it, i) => (
-          <button key={i} type="button" className="raiox-linha" aria-expanded={escolhido === i} onClick={() => onEscolher(i)}>
-            <span className="raiox-item">
-              <strong>{it.rotulo}</strong>
-              <span>{it.erros.length ? "não calculado" : motivo(it).toLowerCase()}</span>
-            </span>
-            <span className="barra" aria-hidden="true">
-              <span className="raiox-barra" style={{ width: `${(totais[i]! / max) * 100}%` }} />
-            </span>
-            <span className="raiox-valor">
-              <strong className="num">{reais(totalItem(it))}</strong>
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="acoes-nota">
-        <button type="button" className="link-btn" aria-expanded={nota} onClick={() => setNota(!nota)}>
-          {nota ? "Esconder a nota" : "Ver a nota da compra"}
-        </button>
-      </div>
-      {nota && <CaixaRaioX r={r} />}
-    </article>
+    <ul className="raiox-lista" aria-label="Itens (toque para ver o cálculo)">
+      {r.itens.map((it, i) => {
+        const artigos = it.fundamentacao?.dispositivos
+          .map((d) => d.dispositivo)
+          .filter((d) => d && d !== it.fundamentacao!.norma)
+          .join("; ");
+        return (
+          <li key={i}>
+            <button
+              type="button"
+              className="raiox-linha"
+              aria-expanded={props.aberto === i}
+              aria-controls={`${props.id}-calculo-${i}`}
+              onClick={() => props.onAbrir(i)}
+            >
+              <span className="raiox-item">
+                <strong>{it.rotulo}</strong>
+                <span>
+                  {it.erros.length
+                    ? "não calculado"
+                    : `${motivo(it).toLowerCase()} · ${it.fundamentacao?.norma ?? ""}${artigos ? `, ${artigos}` : ""}`}
+                </span>
+              </span>
+              <span className="barra" aria-hidden="true">
+                <span className="raiox-barra" style={{ width: `${(totais[i]! / max) * 100}%` }} />
+              </span>
+              <span className="raiox-valor">
+                <strong className="num">{it.erros.length ? "—" : reais(totalItem(it))}</strong>
+              </span>
+            </button>
+            <div id={`${props.id}-calculo-${i}`} hidden={props.aberto !== i}>
+              {props.aberto === i &&
+                (it.erros.length ? (
+                  <p className="alerta" role="alert">
+                    {ERRO.item}
+                  </p>
+                ) : (
+                  <Calculo item={it} aba={props.aba} onAba={props.onAba} />
+                ))}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-export type Aba = "conta" | "lei" | "contador";
+export type Aba = "calculo" | "lei";
+const ABAS: [Aba, string][] = [
+  ["calculo", "O cálculo"],
+  ["lei", "A lei"],
+];
 
-/** "Ver a conta": a conta (barra + tabela), a lei e o modo contador, embaixo do cartão, só quando pedido. */
-export function VerConta(props: {
-  r: Resultado;
-  i: number;
-  aba: Aba;
-  onAba: (a: Aba) => void;
-  variante2027?: Resultado | "carregando" | "erro";
-  ano: "base" | "2027";
-  onAno: (a: "base" | "2027") => void;
-}) {
-  const { r, i, aba, onAba } = props;
-  const mostrado = props.ano === "2027" && typeof props.variante2027 === "object" ? props.variante2027 : r;
-  const item = mostrado.itens[i] ?? mostrado.itens[0]!;
+/** "Ver o cálculo": a conta (barra + tabela) e o trecho da lei. */
+function Calculo({ item, aba, onAba }: { item: Item; aba: Aba; onAba: (a: Aba) => void }) {
+  const id = useId();
   const linhas = tributos(item);
   const red = reducao(item);
   const f = item.fundamentacao;
-  const ABAS: [Aba, string][] = [
-    ["conta", "A conta"],
-    ["lei", "A lei"],
-    ["contador", "Modo contador"],
-  ];
-  // Abas no padrão WAI-ARIA: setas trocam de aba; Home e End vão para a primeira e a última.
-  const teclasAbas = (e: React.KeyboardEvent) => {
-    const ordem = ABAS.map(([id]) => id);
-    const agora = ordem.indexOf(aba);
-    const alvo =
-      e.key === "ArrowRight"
-        ? (agora + 1) % ordem.length
-        : e.key === "ArrowLeft"
-          ? (agora - 1 + ordem.length) % ordem.length
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? ordem.length - 1
-              : -1;
-    if (alvo < 0) return;
+  const fatias = larguras(linhas);
+  // Abas no padrão WAI-ARIA: setas trocam de aba.
+  const teclas = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
-    onAba(ordem[alvo]!);
-    document.getElementById(`aba-${ordem[alvo]}`)?.focus();
-  };
-  const baixarJson = () => {
-    const blob = new Blob([JSON.stringify(mostrado.respostaMotor, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `motor-${mostrado.idCalculo.slice(0, 8)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    const alvo: Aba = e.key === "Home" ? "calculo" : e.key === "End" ? "lei" : aba === "calculo" ? "lei" : "calculo";
+    onAba(alvo);
+    e.currentTarget.querySelector<HTMLElement>(`[data-aba="${alvo}"]`)?.focus();
   };
   return (
-    <section className="ver-conta" aria-label="A conta em detalhe">
-      <div role="tablist" aria-label="Detalhes" className="abas" onKeyDown={teclasAbas}>
-        {ABAS.map(([id, nome]) => (
+    <div className="ver-conta">
+      <div role="tablist" aria-label="Detalhes" className="abas" onKeyDown={teclas}>
+        {ABAS.map(([a, nome]) => (
           <button
-            key={id}
-            id={`aba-${id}`}
+            key={a}
+            id={`${id}-aba-${a}`}
+            data-aba={a}
             type="button"
             role="tab"
             className="aba"
-            aria-selected={aba === id}
-            aria-controls={`painel-${id}`}
-            tabIndex={aba === id ? 0 : -1}
-            onClick={() => onAba(id)}
+            aria-selected={aba === a}
+            aria-controls={`${id}-painel`}
+            tabIndex={aba === a ? 0 : -1}
+            onClick={() => onAba(a)}
           >
             {nome}
           </button>
         ))}
       </div>
-      {aba === "conta" && (
-        <div className="painel-corpo" role="tabpanel" id="painel-conta" aria-labelledby="aba-conta">
-          {r.data.startsWith("2026") && (
-            <div role="group" aria-label="Ano" className="segmento">
-              <button type="button" aria-pressed={props.ano === "base"} onClick={() => props.onAno("base")}>
-                2026 · oficial
-              </button>
-              <button type="button" aria-pressed={props.ano === "2027"} onClick={() => props.onAno("2027")}>
-                2027 · simulação
-              </button>
-            </div>
-          )}
-          {props.ano === "2027" && props.variante2027 === "carregando" ? (
-            <span className="carregando">
-              <span className="girando" /> Calculando 2027…
-            </span>
-          ) : props.ano === "2027" && props.variante2027 === "erro" ? (
-            <p className="alerta">Não foi possível simular 2027 para este item.</p>
-          ) : (
-            <>
-              {!item.erros.length && linhas.length > 0 && <Barra itemLinhas={linhas} />}
-              {item.erros.length ? (
-                <ErroItem r={mostrado} i={mostrado.itens.indexOf(item)} />
-              ) : (
-                <table className="tabela-tributos num">
-                  <thead>
-                    <tr>
-                      <th>Tributo</th>
-                      <th>Alíquota</th>
-                      <th>Redução</th>
-                      <th>Efetiva</th>
-                      <th className="dir">Valor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {linhas.map((l) => (
-                      <tr key={l.etapa}>
-                        <td>
-                          <span className="tributo-nome">
-                            <span className="ponto" style={{ background: COR[l.etapa] }} />
-                            {l.nome}
-                          </span>
-                        </td>
-                        <td>{l.nominal ? porcento(l.nominal) : "—"}</td>
-                        <td className="mudo">{red && l.etapa !== "is" ? `−${porcento(red)}` : "—"}</td>
-                        <td>{l.efetiva ? porcento(l.efetiva) : "—"}</td>
-                        <td className="dir">
-                          <strong>{reais(l.valor)}</strong>
-                        </td>
-                      </tr>
-                    ))}
-                    <tr className="total">
-                      <td colSpan={4}>
-                        <strong>Total de tributos</strong>
-                      </td>
-                      <td className="dir">
-                        <strong>{reais(totalItem(item))}</strong>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              )}
-            </>
-          )}
-        </div>
-      )}
-      {aba === "lei" && (
-        <div className="painel-corpo" role="tabpanel" id="painel-lei" aria-labelledby="aba-lei">
-          {f ? (
-            <>
-              <h3>{citacao(f)}</h3>
-              <span className="painel-item">
-                {f.situacao}: {f.descricao}
-              </span>
-              {f.dispositivos.map((d) => (
-                <div key={d.dispositivo} className="dispositivo">
-                  {d.referencia && <span className="dispositivo-ref">{d.referencia}</span>}
-                  <blockquote className="citacao">
-                    {d.texto.startsWith(d.dispositivo) ? null : <strong>{d.dispositivo}. </strong>}
-                    {d.texto}
-                  </blockquote>
-                </div>
-              ))}
-              <a href={f.url} target="_blank" rel="noreferrer">
-                Ler a lei completa no Planalto
-              </a>
-            </>
-          ) : (
-            <span className="mudo">Sem fundamentação na base para essa classificação.</span>
-          )}
-        </div>
-      )}
-      {aba === "contador" && (
-        <div className="painel-corpo" role="tabpanel" id="painel-contador" aria-labelledby="aba-contador">
-          <dl className="dl-contador">
-            {item.codigo && (
-              <>
-                <dt>{item.codigo.length === 9 ? "NBS" : "NCM"}</dt>
-                <dd>{item.codigo}</dd>
-              </>
+      <div className="painel-corpo" role="tabpanel" id={`${id}-painel`} aria-labelledby={`${id}-aba-${aba}`}>
+        {aba === "calculo" ? (
+          <>
+            {fatias.length > 0 && (
+              <div className="barra" aria-hidden="true">
+                {fatias.map((x, i) => (
+                  <div key={i} style={{ width: `${x.pct}%`, background: x.cor }} />
+                ))}
+              </div>
             )}
-            <dt>CST</dt>
-            <dd>
-              {item.cst}
-              {f ? ` · ${f.situacao}` : ""}
-            </dd>
-            <dt>cClassTrib</dt>
-            <dd>{item.cClassTrib}</dd>
-            <dt>Município</dt>
-            <dd>
-              {mostrado.local.codigo} · {mostrado.local.nome}/{mostrado.local.uf}
-            </dd>
-            <dt>Fato gerador</dt>
-            <dd>{dataBR(mostrado.data)}</dd>
-            <dt>Cenário</dt>
-            <dd>{mostrado.cenario.nome}</dd>
-          </dl>
-          {linhas
-            .filter((l) => l.textoMotor)
-            .slice(0, 1)
-            .map((l) => (
-              <div key={l.etapa} className="dispositivo">
-                <span className="rotulo-caixa">Memória do motor · {l.nome}</span>
-                <p className="memoria-motor">{l.textoMotor}</p>
+            <div className="tabela-rolagem">
+              <table className="tabela-tributos num">
+                <thead>
+                  <tr>
+                    <th scope="col">Tributo</th>
+                    <th scope="col">Alíquota</th>
+                    <th scope="col">Redução</th>
+                    <th scope="col">Efetiva</th>
+                    <th scope="col" className="dir">
+                      Valor
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {linhas.map((l) => (
+                    <tr key={l.etapa}>
+                      <th scope="row">
+                        <span className="tributo-nome">
+                          <span className="ponto" style={{ background: COR[l.etapa] }} />
+                          {l.nome}
+                        </span>
+                      </th>
+                      <td>{l.nominal ? porcento(l.nominal) : "—"}</td>
+                      <td>{red && l.etapa !== "is" ? `−${porcento(red)}` : "—"}</td>
+                      <td>{l.efetiva ? porcento(l.efetiva) : "—"}</td>
+                      <td className="dir">
+                        <strong>{reais(l.valor)}</strong>
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="total">
+                    <th scope="row" colSpan={4}>
+                      Total de tributos novos
+                    </th>
+                    <td className="dir">
+                      <strong>{reais(totalItem(item))}</strong>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="tabela-ajuda">Efetiva = alíquota depois da redução.</p>
+          </>
+        ) : f ? (
+          <>
+            <h3>{citacao(f)}</h3>
+            <span className="painel-item">{f.descricao}</span>
+            {f.dispositivos.map((d) => (
+              <div key={d.dispositivo} className="dispositivo">
+                {d.referencia && <span className="dispositivo-ref">{d.referencia}</span>}
+                <blockquote className="citacao">
+                  {d.texto.startsWith(d.dispositivo) ? null : <strong>{d.dispositivo}. </strong>}
+                  {d.texto}
+                </blockquote>
               </div>
             ))}
-          <div className="contador-rodape">
-            <span>Motor oficial {mostrado.versaoMotor}</span>
-            <button type="button" className="btn btn-peq" onClick={baixarJson}>
-              Baixar JSON do motor
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
+            <a href={f.url} target="_blank" rel="noreferrer">
+              Ler a lei completa no Planalto
+            </a>
+          </>
+        ) : (
+          <span className="mudo">Sem o trecho da lei para este item.</span>
+        )}
+      </div>
+    </div>
   );
 }
 
-export function rotuloCurto(r: Resultado): string {
-  return r.itens.length === 1 ? r.itens[0]!.rotulo : `${r.itens.length} itens`;
+/** De onde vieram as alíquotas, em palavras (o identificador interno do cenário não aparece). */
+function aliquotasDe(r: Resultado): string {
+  if (r.cenario.nome === "personalizado") return "informadas por você";
+  return r.cenario.oficial ? "de teste de 2026, definidas na lei" : "exemplo da documentação da Receita";
 }
 
-export { dataBR };
+/** Modo contador: os códigos, a memória do motor e o JSON, já no resultado. */
+function Codigos({ r }: { r: Resultado }) {
+  const baixarJson = () => {
+    const blob = new Blob([JSON.stringify(r.respostaMotor, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `motor-${r.idCalculo.slice(0, 8)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const memorias = r.itens.flatMap((it) =>
+    tributos(it)
+      .filter((l) => l.textoMotor)
+      .map((l) => ({ quem: `${it.rotulo} · ${l.nome}`, texto: l.textoMotor! })),
+  );
+  return (
+    <section className="codigos" aria-label="Códigos para o contador">
+      {r.itens.map((it, i) => (
+        <dl key={i} className="dl-contador">
+          {r.itens.length > 1 && (
+            <>
+              <dt>Item</dt>
+              <dd>{it.rotulo}</dd>
+            </>
+          )}
+          {it.codigo && (
+            <>
+              <dt>{it.codigo.length === 9 ? "NBS" : "NCM"}</dt>
+              <dd>{it.codigo}</dd>
+            </>
+          )}
+          <dt>CST</dt>
+          <dd>
+            {it.cst}
+            {it.fundamentacao ? ` · ${it.fundamentacao.situacao}` : ""}
+          </dd>
+          <dt>cClassTrib</dt>
+          <dd>{it.cClassTrib}</dd>
+          {it.erros.map((e) => (
+            <div key={e.codigo} className="dl-erro">
+              <dt>Erro {e.codigo}</dt>
+              <dd>
+                {e.titulo}. {e.detalhe}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ))}
+      <dl className="dl-contador">
+        <dt>Município (IBGE)</dt>
+        <dd>{r.local.codigo}</dd>
+        <dt>Fato gerador</dt>
+        <dd>{dataBR(r.data)}</dd>
+        <dt>Alíquotas</dt>
+        <dd>{aliquotasDe(r)}</dd>
+        <dt>Motor oficial</dt>
+        <dd>{r.versaoMotor}</dd>
+      </dl>
+      {memorias.length > 0 && (
+        <details>
+          <summary>Memória de cálculo do motor</summary>
+          {memorias.map((m) => (
+            <div key={m.quem} className="dispositivo">
+              <span className="rotulo-caixa">{m.quem}</span>
+              <p className="memoria-motor">{m.texto}</p>
+            </div>
+          ))}
+        </details>
+      )}
+      <button type="button" className="btn btn-peq" onClick={baixarJson}>
+        Baixar JSON do motor
+      </button>
+    </section>
+  );
+}

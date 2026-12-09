@@ -3,36 +3,59 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AVISO_SIMULACAO, type CalcularTributosInput, type MunicipioResolvido } from "@reforma/core/contratos";
-import { IconeCalendario, IconeCheck, IconeChevron, IconeCompartilhar, IconeInfo, IconeLocal, IconeSeta } from "../Icones";
+import { IconeCheck, IconeChevron, IconeInfo, IconeSeta } from "../Icones";
+import { FundoInicio, MaquinaInicio } from "../arte/CenaInicio";
 import { EVENTO_INICIO } from "../Cabecalho";
 import { Rodape } from "../Rodape";
 import { ModalConfigIA, type ConfigIA } from "./ConfigIA";
-import { dataBR, em2027, hojeISO, porcento, reais, totalItem, cargaItem, type Resultado } from "./formatar";
-import { EXEMPLOS, Inicio, lerCidadeSalva } from "./Inicio";
-import { CartaoResultado, RaioX, VerConta, type Aba, type Variante } from "./Resultado";
-import { Estante } from "../estante/Estante";
-import type { DadosLivros } from "../estante/livros";
+import { comData, type Pedido } from "./Ficha";
+import { dataBR, em2027, hojeISO, reais, totalItem, type Resultado } from "./formatar";
+import { ERRO, eTeste2026, mensagemErroCalculo, rotuloAno } from "./fluxo";
+import { EXEMPLOS, Inicio, type CenaInicio } from "./Inicio";
+import { lerCidadeSalva, lerModoContador, salvarModoContador } from "./preferencias";
+import { CartaoResultado, type Variante } from "./Resultado";
 
 interface Verificacao {
   ok: boolean;
   suspeitos: string[];
   avisoPresente: boolean;
 }
-type Calculo = { r: Resultado; entrada: CalcularTributosInput };
-type Mensagem = UIMessage<
-  { rapido?: boolean; verificacao?: Verificacao },
-  { calculo: Calculo; perguntaCenario: { entrada: CalcularTributosInput; fala: string }; erro: { mensagem: string } }
->;
+type Calculo = { r: Resultado } & Pedido;
+type Mensagem = UIMessage<{ rapido?: boolean; verificacao?: Verificacao }, { calculo: Calculo }>;
 type SaidaFerramenta = { ok: boolean; dados?: unknown; texto: string; erro?: { tipo: string; mensagem: string } };
+type Parte = Mensagem["parts"][number];
 
 const NOME_IA: Record<string, string> = { anthropic: "Claude", openai: "OpenAI", google: "Gemini" };
 const novoId = () => Math.random().toString(36).slice(2, 12);
-const CIDADE_PADRAO: MunicipioResolvido = { codigo: 2304400, nome: "Fortaleza", uf: "CE" };
+/** Cidade dos exemplos da página inicial quando a pessoa ainda não informou a dela (aparece escrita na tela). */
+const CIDADE_EXEMPLOS: MunicipioResolvido = { codigo: 2304400, nome: "Fortaleza", uf: "CE" };
 
 /** Texto oculto que acompanha um cálculo rápido, para a IA ter o contexto se a pessoa perguntar depois. */
 function resumoParaContexto(r: Resultado): string {
   const itens = r.itens.map((it) => `${it.rotulo}: ${reais(totalItem(it))}`).join("; ");
-  return `Cálculo feito pela calculadora oficial (${r.local.nome}/${r.local.uf}, ${dataBR(r.data)}, cenário ${r.cenario.nome}): ${itens}. Total de tributos ${reais(r.totais.vTributos)}.`;
+  return `Cálculo feito pela calculadora oficial (${r.local.nome}/${r.local.uf}, ${dataBR(r.data)}, ${rotuloAno(r.data, r.cenario.oficial)}): ${itens}. Total de tributos ${reais(r.totais.vTributos)}.`;
+}
+
+function falaDe(r: Resultado): string {
+  const nomes = r.itens.map((it) => it.rotulo).join(", ");
+  return `Quanto de imposto tem em ${nomes}, numa compra de ${reais(r.totais.vBC)} em ${r.local.nome}/${r.local.uf}?`;
+}
+
+type RespostaCalculo = { ok: true; r: Resultado } | { ok: false; mensagem: string };
+
+async function pedirCalculo(entrada: CalcularTributosInput): Promise<RespostaCalculo> {
+  const res = (await fetch("/api/calcular", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(entrada),
+  })
+    .then((r) => r.json())
+    .catch(() => ({ ok: false, erro: { tipo: "conexao", mensagem: "" } }))) as {
+    ok: boolean;
+    dados?: Resultado;
+    erro?: { tipo: string; mensagem: string };
+  };
+  return res.ok && res.dados ? { ok: true, r: res.dados } : { ok: false, mensagem: mensagemErroCalculo(res.erro) };
 }
 
 const PASSO_AMIGAVEL: Record<string, string> = {
@@ -43,7 +66,22 @@ const PASSO_AMIGAVEL: Record<string, string> = {
   explicar_erro: "Expliquei o erro da calculadora",
 };
 
-export function App({ livros }: { livros: DadosLivros | null }) {
+const eCalculoDaIA = (p: Parte) => p.type === "tool-calcular_tributos" || p.type === "tool-comparar_itens";
+
+/** Os dados de um cálculo, venha ele da busca (data-calculo) ou da IA (ferramenta). */
+function calculoDe(p: Parte): { r: Resultado; pedido?: Pedido } | undefined {
+  if (p.type === "data-calculo") return { r: p.data.r, pedido: { entrada: p.data.entrada, candidato: p.data.candidato } };
+  if (eCalculoDaIA(p)) {
+    const t = p as { state?: string; output?: unknown; input?: unknown };
+    const o = t.output as SaidaFerramenta | undefined;
+    if (t.state === "output-available" && o?.ok)
+      return { r: o.dados as Resultado, pedido: { entrada: t.input as CalcularTributosInput } };
+  }
+  return undefined;
+}
+
+/** `cena`: as peças da ilustração da página inicial, montadas no servidor (app/page.tsx). */
+export function App({ cena }: { cena?: CenaInicio }) {
   const [config, setConfig] = useState<ConfigIA>();
   const configRef = useRef<ConfigIA | undefined>(undefined);
   configRef.current = config;
@@ -51,14 +89,17 @@ export function App({ livros }: { livros: DadosLivros | null }) {
   const [demo, setDemo] = useState<{ demo: boolean; limiteDia: number }>();
   const [motor, setMotor] = useState<"verificando" | "ok" | "lento" | "desligado">("verificando");
   const [exemplos, setExemplos] = useState<Resultado | "erro">();
-  const [cidadeEx, setCidadeEx] = useState<MunicipioResolvido>(CIDADE_PADRAO);
+  const [cidadeEx, setCidadeEx] = useState<MunicipioResolvido>(CIDADE_EXEMPLOS);
   const [ocupado, setOcupado] = useState(false);
-  /** Qual cálculo (e qual item) está com "Ver a conta" aberto. Fechado por padrão. */
-  const [selecao, setSelecao] = useState<{ id: string; i: number }>();
   const [perguntando, setPerguntando] = useState(false);
-  const [aba, setAba] = useState<Aba>("conta");
-  const [ano, setAno] = useState<"base" | "2027">("base");
-  const [variantes, setVariantes] = useState<Record<string, Resultado | "carregando" | "erro">>({});
+  const [contador, setContador] = useState(false);
+  const [variantes, setVariantes] = useState<Record<string, Variante>>({});
+  /** O único aviso falado pelo leitor de tela sobre o andamento. */
+  const [anuncio, setAnuncio] = useState("");
+  /** Qual resultado deve receber o foco. */
+  const [foco, setFoco] = useState<{ id: string; n: number }>();
+  /** Muda para a página inicial recomeçar do zero. */
+  const [volta, setVolta] = useState(0);
   const fimRef = useRef<HTMLDivElement>(null);
 
   const transport = useMemo(
@@ -71,24 +112,25 @@ export function App({ livros }: { livros: DadosLivros | null }) {
     [],
   );
   const { messages, setMessages, sendMessage, status, error, clearError } = useChat<Mensagem>({ transport });
+  const iaDisponivel = Boolean(config || demo?.demo);
 
   // Motor: acorda e mede. Depois calcula os exemplos com o motor de verdade.
   useEffect(() => {
+    setContador(lerModoContador());
     const salva = lerCidadeSalva();
     if (salva) setCidadeEx(salva);
     const lento = setTimeout(() => setMotor((m) => (m === "verificando" ? "lento" : m)), 2500);
     fetch("/api/motor")
       .then((r) => r.json())
-      .then((j: { ok: boolean }) => {
+      .then(async (j: { ok: boolean }) => {
         setMotor(j.ok ? "ok" : "desligado");
         if (!j.ok) return setExemplos("erro");
-        return fetch("/api/calcular", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ itens: EXEMPLOS, data: hojeISO(), local: { municipio: (salva ?? CIDADE_PADRAO).codigo } }),
-        })
-          .then((r) => r.json())
-          .then((j2: { ok: boolean; dados?: Resultado }) => setExemplos(j2.ok && j2.dados ? j2.dados : "erro"));
+        const res = await pedirCalculo({
+          itens: EXEMPLOS,
+          data: hojeISO(),
+          local: { municipio: (salva ?? CIDADE_EXEMPLOS).codigo },
+        });
+        setExemplos(res.ok ? res.r : "erro");
       })
       .catch(() => {
         setMotor("desligado");
@@ -101,13 +143,19 @@ export function App({ livros }: { livros: DadosLivros | null }) {
       .catch(() => undefined);
   }, []);
 
+  // Conversa com a IA: rola até o fim e avisa o leitor de tela uma vez no começo e uma no fim.
+  const statusAntes = useRef(status);
   useEffect(() => {
-    fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages.length, status]);
+    if (status === "submitted") setAnuncio("Calculando…");
+    if (status === "ready" && statusAntes.current === "streaming") setAnuncio("Resultado pronto");
+    if (status === "submitted" || status === "streaming") fimRef.current?.scrollIntoView({ block: "end" });
+    statusAntes.current = status;
+  }, [status, messages]);
 
   // Erros do chat: sem chave → abre a escolha da IA.
   useEffect(() => {
     if (!error) return;
+    setAnuncio("");
     let corpo: { erro?: string; mensagem?: string } = {};
     try {
       corpo = JSON.parse(error.message) as typeof corpo;
@@ -118,131 +166,117 @@ export function App({ livros }: { livros: DadosLivros | null }) {
   }, [error]);
 
   /** Todos os cálculos da conversa, na ordem. */
-  const calculos = useMemo(() => {
-    const lista: { id: string; r: Resultado; entrada?: CalcularTributosInput }[] = [];
-    for (const m of messages)
-      m.parts.forEach((p, k) => {
-        if (p.type === "data-calculo") lista.push({ id: `${m.id}:${k}`, r: p.data.r, entrada: p.data.entrada });
-        if ((p.type === "tool-calcular_tributos" || p.type === "tool-comparar_itens") && p.state === "output-available") {
-          const o = p.output as SaidaFerramenta;
-          if (o.ok) lista.push({ id: `${m.id}:${k}`, r: o.dados as Resultado, entrada: p.input as CalcularTributosInput });
-        }
-      });
-    return lista;
-  }, [messages]);
-  const atual = calculos.find((c) => c.id === selecao?.id) ?? calculos.at(-1);
+  const calculos = useMemo(
+    () =>
+      messages.flatMap((m) =>
+        m.parts.flatMap((p, k) => {
+          const c = calculoDe(p);
+          return c ? [{ id: `${m.id}:${k}`, ...c }] : [];
+        }),
+      ),
+    [messages],
+  );
 
-  async function calcularRapido(entrada: CalcularTributosInput, fala: string) {
+  // Todo resultado de 2026 ganha, sozinho, o mesmo cálculo em 2027 (simulação com o exemplo da Receita).
+  const pedidas = useRef(new Set<string>());
+  useEffect(() => {
+    for (const c of calculos) {
+      const chave = c.r.idCalculo;
+      if (!c.pedido || !eTeste2026(c.r) || pedidas.current.has(chave)) continue;
+      pedidas.current.add(chave);
+      setVariantes((v) => ({ ...v, [chave]: "carregando" }));
+      const entrada = comData(
+        { ...c.pedido.entrada, local: { municipio: c.r.local.codigo }, cenario: "exemplo-receita-2027" },
+        em2027(c.r.data.slice(0, 10)),
+      );
+      void pedirCalculo(entrada).then((res) => {
+        // Se falhou, deixa tentar de novo num próximo cálculo igual.
+        if (!res.ok) pedidas.current.delete(chave);
+        setVariantes((v) => ({ ...v, [chave]: res.ok ? res.r : "erro" }));
+      });
+    }
+  }, [calculos]);
+
+  async function calcular(p: Pedido): Promise<RespostaCalculo> {
     setOcupado(true);
-    const res = (await fetch("/api/calcular", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(entrada),
-    })
-      .then((r) => r.json())
-      .catch(() => ({ ok: false, erro: { tipo: "motor", mensagem: "Sem conexão com o site." } }))) as {
-      ok: boolean;
-      dados?: Resultado;
-      erro?: { tipo: string; mensagem: string };
-    };
+    setAnuncio("Calculando…");
+    const res = await pedirCalculo(p.entrada);
     setOcupado(false);
-    const idA = novoId();
-    const pessoa: Mensagem = { id: novoId(), role: "user", parts: [{ type: "text", text: fala }] };
-    let resposta: Mensagem;
-    if (res.ok && res.dados)
-      resposta = {
-        id: idA,
+    setAnuncio(res.ok ? "Resultado pronto" : "");
+    return res;
+  }
+
+  /** Cálculo novo, pela busca ou por um exemplo. Devolve a mensagem de erro, se houver. */
+  async function calcularNovo(p: Pedido): Promise<string | undefined> {
+    const res = await calcular(p);
+    if (!res.ok) return res.mensagem;
+    const id = novoId();
+    setMessages((m) => [
+      ...m,
+      { id: novoId(), role: "user", metadata: { rapido: true }, parts: [{ type: "text", text: falaDe(res.r) }] },
+      {
+        id,
         role: "assistant",
         metadata: { rapido: true },
         parts: [
-          { type: "data-calculo", data: { r: res.dados, entrada } },
-          { type: "text", text: resumoParaContexto(res.dados) },
+          { type: "data-calculo", data: { r: res.r, ...p } },
+          { type: "text", text: resumoParaContexto(res.r) },
         ],
-      };
-    else if (res.erro?.tipo === "pergunte" && entrada.data >= "2027" && !entrada.cenario)
-      resposta = {
-        id: idA,
-        role: "assistant",
-        metadata: { rapido: true },
-        parts: [{ type: "data-perguntaCenario", data: { entrada, fala } }],
-      };
-    else
-      resposta = {
-        id: idA,
-        role: "assistant",
-        metadata: { rapido: true },
-        parts: [{ type: "data-erro", data: { mensagem: res.erro?.mensagem ?? "Não foi possível calcular." } }],
-      };
-    setMessages((m) => [...m, pessoa, resposta]);
-    if (res.ok) {
-      setSelecao(undefined);
-      setAno("base");
-    }
+      },
+    ]);
+    setFoco({ id: `${id}:0`, n: Date.now() });
+    return undefined;
+  }
+
+  /** Recalcula no mesmo lugar, quando a pessoa muda uma resposta no topo do resultado. */
+  async function recalcular(idMensagem: string, k: number, p: Pedido): Promise<string | undefined> {
+    const res = await calcular(p);
+    if (!res.ok) return res.mensagem;
+    setMessages((todas) =>
+      todas.map((m) => {
+        if (m.id !== idMensagem) return m;
+        const parts = m.parts.map((parte, j): Parte => (j === k ? { type: "data-calculo", data: { r: res.r, ...p } } : parte));
+        // O texto antigo (da IA ou o resumo) falava dos valores anteriores: troca pelo resumo novo.
+        return {
+          ...m,
+          metadata: { rapido: true },
+          parts: [...parts.filter((x) => x.type !== "text"), { type: "text", text: resumoParaContexto(res.r) }],
+        };
+      }),
+    );
+    setFoco({ id: `${idMensagem}:${k}`, n: Date.now() });
+    return undefined;
   }
 
   function perguntar(texto: string) {
     if (!configRef.current && !demo?.demo) return setModal({ pendente: texto });
     clearError();
+    setPerguntando(true);
     void sendMessage({ text: texto });
+  }
+
+  function recomecar() {
+    setMessages([]);
+    clearError();
+    setPerguntando(false);
+    setFoco(undefined);
+    setAnuncio("");
+    setVolta((v) => v + 1);
+    window.scrollTo({ top: 0 });
   }
 
   // "Calcular" no menu (ou a marca), já na página inicial: volta ao começo.
   useEffect(() => {
-    const voltar = () => {
-      setMessages([]);
-      setSelecao(undefined);
-      setPerguntando(false);
-      window.scrollTo({ top: 0 });
-    };
-    window.addEventListener(EVENTO_INICIO, voltar);
-    return () => window.removeEventListener(EVENTO_INICIO, voltar);
-  }, [setMessages]);
+    window.addEventListener(EVENTO_INICIO, recomecar);
+    return () => window.removeEventListener(EVENTO_INICIO, recomecar);
+  });
 
-  // Todo resultado de 2026 ganha, sozinho, o mesmo cálculo em 2027 (simulação com o exemplo da Receita).
-  const pedidas = useRef(new Set<string>());
-  useEffect(() => {
-    for (const c of calculos)
-      if (c.entrada && c.r.data.startsWith("2026") && !pedidas.current.has(c.id)) {
-        pedidas.current.add(c.id);
-        void buscarVariante(c.id, c.entrada);
-      }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calculos]);
+  const trocarContador = (ligado: boolean) => {
+    setContador(ligado);
+    salvarModoContador(ligado);
+  };
 
-  async function verAno(a: "base" | "2027") {
-    setAno(a);
-    if (a !== "2027" || !atual?.entrada || variantes[atual.id]) return;
-    await buscarVariante(atual.id, atual.entrada);
-  }
-
-  async function buscarVariante(id: string, base: CalcularTributosInput) {
-    setVariantes((v) => ({ ...v, [id]: "carregando" }));
-    const entrada = { ...base, data: em2027(base.data.slice(0, 10)), cenario: "exemplo-receita-2027" as const };
-    const res = (await fetch("/api/calcular", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(entrada),
-    })
-      .then((r) => r.json())
-      .catch(() => ({ ok: false }))) as { ok: boolean; dados?: Resultado };
-    setVariantes((v) => ({ ...v, [id]: res.ok && res.dados ? res.dados : "erro" }));
-  }
-
-  async function compartilhar(r: Resultado) {
-    const it = r.itens[0]!;
-    const texto =
-      r.itens.length === 1
-        ? `${it.rotulo}: ${reais(totalItem(it))} de tributos${cargaItem(it) ? ` (${porcento(cargaItem(it)!)} do valor)` : ""}, pela calculadora oficial da Receita (${r.local.nome}/${r.local.uf}, ${dataBR(r.data)}). ${AVISO_SIMULACAO}`
-        : `Minha compra: ${reais(r.totais.vTributos)} de tributos em ${reais(r.totais.vBC)}, pela calculadora oficial da Receita. ${AVISO_SIMULACAO}`;
-    try {
-      if (navigator.share) await navigator.share({ text: `${texto} ${location.origin}` });
-      else await navigator.clipboard.writeText(`${texto} ${location.origin}`);
-    } catch {
-      /* cancelado */
-    }
-  }
-
-  const ia: string = (config ? NOME_IA[config.provedor] : undefined) ?? (demo?.demo ? "demonstração grátis" : "escolher IA");
+  const ia: string = (config ? NOME_IA[config.provedor] : undefined) ?? "demonstração grátis";
   const ocupadoChat = status === "submitted" || status === "streaming";
 
   const banner =
@@ -254,8 +288,13 @@ export function App({ livros }: { livros: DadosLivros | null }) {
       <p className="alerta banner" role="alert">
         <IconeInfo />
         <span>
-          A calculadora oficial não está rodando. No seu computador, rode <code>pnpm local</code> na pasta do projeto (ele baixa e
-          liga o motor da Receita).
+          {ERRO.foraDoAr}
+          {process.env.NODE_ENV !== "production" && (
+            <>
+              {" "}
+              (Desenvolvimento: rode <code>pnpm local</code>.)
+            </>
+          )}
         </span>
       </p>
     ) : null;
@@ -265,6 +304,7 @@ export function App({ livros }: { livros: DadosLivros | null }) {
       atual={config}
       demo={demo}
       motivo={modal.motivo}
+      pendente={modal.pendente}
       onFechar={() => setModal(null)}
       onSalvar={(c) => {
         setConfig(c);
@@ -273,98 +313,119 @@ export function App({ livros }: { livros: DadosLivros | null }) {
         setModal(null);
         if (pendente && (c || demo?.demo)) {
           clearError();
+          setPerguntando(true);
           void sendMessage({ text: pendente });
         }
       }}
     />
   );
 
-  if (messages.length === 0)
-    return (
-      <>
-        {banner && <div className="banner-fora">{banner}</div>}
-        <Inicio
-          onCalcular={calcularRapido}
-          onPerguntar={perguntar}
-          exemplos={exemplos}
-          cidadeExemplos={cidadeEx}
-          ocupado={ocupado}
-        >
-          <Estante dados={livros} />
-        </Inicio>
-        <Rodape versao={exemplos && exemplos !== "erro" ? exemplos.versaoMotor : undefined} />
-        {modalEl}
-      </>
-    );
-
   return (
-    <div className="pagina-resposta">
-      <h1 className="vh">Resultado do cálculo</h1>
-      {banner && <div className="banner-fora">{banner}</div>}
-      <div className="resposta-coluna">
-        <section aria-label="Conversa" className="conversa" aria-live="polite">
-          {messages.map((m) =>
-            m.role === "user" ? (
-              <div key={m.id} className="balao-pessoa">
-                {m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}
+    <>
+      <p role="status" className="vh">
+        {anuncio}
+      </p>
+      {messages.length === 0 ? (
+        <>
+          {banner && <div className="banner-fora">{banner}</div>}
+          <Inicio
+            key={volta}
+            onCalcular={calcularNovo}
+            onPerguntar={perguntar}
+            iaDisponivel={iaDisponivel}
+            exemplos={exemplos}
+            cidadeExemplos={cidadeEx}
+            ocupado={ocupado}
+            cena={cena}
+          />
+          <Rodape versao={exemplos && exemplos !== "erro" ? exemplos.versaoMotor : undefined} />
+        </>
+      ) : (
+        <div className="pagina-resposta">
+          {/* a mesma cena da página inicial: céu, chão e a máquina, de borda a borda */}
+          <main className="resposta-cena">
+            <h1 className="vh">Resultado do cálculo</h1>
+            <FundoInicio />
+            {banner && <div className="banner-fora">{banner}</div>}
+            <div className="resposta-grade">
+              <div className="resposta-coluna">
+                <div className="conversa" aria-busy={ocupado || ocupadoChat}>
+                  {messages.map((m) =>
+                    m.role === "user" ? (
+                      // A pergunta montada pela própria tela não aparece: o resultado já mostra esses dados.
+                      m.metadata?.rapido ? null : (
+                        <div key={m.id} className="balao-pessoa">
+                          {m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}
+                        </div>
+                      )
+                    ) : (
+                      <MensagemAssistente
+                        key={m.id}
+                        m={m}
+                        cartao={(r, pedido, k) => (
+                          <CartaoResultado
+                            key={`${m.id}:${k}`}
+                            r={r}
+                            pedido={pedido}
+                            depois={variantes[r.idCalculo]}
+                            contador={contador}
+                            onContador={trocarContador}
+                            ocupado={ocupado}
+                            iaDisponivel={iaDisponivel}
+                            onRecalcular={(p) => recalcular(m.id, k, p)}
+                            onPerguntar={perguntar}
+                            pedidoFoco={foco?.id === `${m.id}:${k}` ? foco.n : undefined}
+                          />
+                        )}
+                      />
+                    ),
+                  )}
+                  {ocupadoChat && (
+                    <span className="carregando">
+                      <span className="girando" /> {status === "submitted" ? "Entendendo a pergunta…" : "Escrevendo…"}
+                    </span>
+                  )}
+                  {error && !modal && (
+                    <p className="alerta" role="alert">
+                      <IconeInfo />
+                      <span>{mensagemErro(error.message)}</span>
+                    </p>
+                  )}
+                  {iaDisponivel && perguntando && (
+                    <Compositor ocupado={ocupadoChat || ocupado} ia={ia} onEnviar={perguntar} onConfig={() => setModal({})} />
+                  )}
+                  <div className="depois-resultado">
+                    {!(iaDisponivel && perguntando) && (
+                      <button type="button" className="btn" onClick={() => (iaDisponivel ? setPerguntando(true) : setModal({}))}>
+                        {iaDisponivel ? "Tirar uma dúvida sobre este resultado" : "Usar no seu chat (Claude, ChatGPT, Gemini)"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        recomecar();
+                        setTimeout(() => document.getElementById("pergunta")?.focus(), 0);
+                      }}
+                    >
+                      Nova consulta
+                    </button>
+                  </div>
+                  {calculos.length > 0 && <p className="aviso-legal">{AVISO_SIMULACAO}</p>}
+                  <div ref={fimRef} />
+                </div>
               </div>
-            ) : (
-              <MensagemAssistente
-                key={m.id}
-                m={m}
-                conta={selecao}
-                onConta={(id, i, a) => {
-                  const fechar = selecao?.id === id && selecao.i === i && !a;
-                  setSelecao(fechar ? undefined : { id, i });
-                  setAno("base");
-                  if (a) setAba(a);
-                }}
-                aba={aba}
-                onAba={setAba}
-                ano={ano}
-                onAno={verAno}
-                onRapido={calcularRapido}
-                onCompartilhar={compartilhar}
-                onNovo={() => setMessages([])}
-                variantes={variantes}
-              />
-            ),
-          )}
-          {ocupadoChat && (
-            <span className="carregando">
-              <span className="girando" /> {status === "submitted" ? "Entendendo a pergunta…" : "Escrevendo…"}
-            </span>
-          )}
-          {ocupado && (
-            <span className="carregando">
-              <span className="girando" /> Calculando na calculadora oficial…
-            </span>
-          )}
-          {error && !modal && (
-            <p className="alerta" role="alert">
-              <IconeInfo />
-              <span>{mensagemErro(error.message)}</span>
-            </p>
-          )}
-          {perguntando ? (
-            <Compositor
-              ocupado={ocupadoChat || ocupado}
-              ia={ia}
-              contexto={atual?.r}
-              onEnviar={perguntar}
-              onConfig={() => setModal({})}
-            />
-          ) : (
-            <button type="button" className="btn perguntar-mais" onClick={() => setPerguntando(true)}>
-              Perguntar mais sobre isso
-            </button>
-          )}
-          <div ref={fimRef} />
-        </section>
-      </div>
-      <Rodape versao={atual?.r.versaoMotor} />
+              <div className="resposta-arte" aria-hidden="true">
+                <MaquinaInicio />
+              </div>
+            </div>
+          </main>
+          {/* O aviso de simulação já está junto do resultado: uma vez por tela. */}
+          <Rodape versao={calculos.at(-1)?.r.versaoMotor} semAviso={calculos.length > 0} />
+        </div>
+      )}
       {modalEl}
-    </div>
+    </>
   );
 }
 
@@ -377,70 +438,21 @@ function mensagemErro(msg: string): string {
   }
 }
 
-function MensagemAssistente(props: {
+function MensagemAssistente({
+  m,
+  cartao,
+}: {
   m: Mensagem;
-  conta?: { id: string; i: number };
-  /** Abre/fecha "Ver a conta" do item i; com `a`, abre já nessa aba (ex.: a lei). */
-  onConta: (id: string, i: number, a?: Aba) => void;
-  aba: Aba;
-  onAba: (a: Aba) => void;
-  ano: "base" | "2027";
-  onAno: (a: "base" | "2027") => void;
-  onRapido: (e: CalcularTributosInput, fala: string) => void;
-  onCompartilhar: (r: Resultado) => void;
-  onNovo: () => void;
-  variantes: Record<string, Variante>;
+  cartao: (r: Resultado, pedido: Pedido | undefined, k: number) => React.ReactNode;
 }) {
-  const { m } = props;
   const [passosAbertos, setPassosAbertos] = useState(false);
   const passos = m.parts.filter((p) => p.type.startsWith("tool-")).map((p) => PASSO_AMIGAVEL[p.type.slice(5)] ?? p.type.slice(5));
-  const temCalculo = m.parts.some(
-    (p) =>
-      p.type === "data-calculo" ||
-      ((p.type === "tool-calcular_tributos" || p.type === "tool-comparar_itens") && p.state === "output-available"),
-  );
+  const temCalculo = m.parts.some((p) => calculoDe(p));
   const v = m.metadata?.verificacao;
-
-  const cartao = (r: Resultado, _entrada: CalcularTributosInput | undefined, id: string) => {
-    const aberta = props.conta?.id === id ? props.conta.i : undefined;
-    return (
-      <div key={id} className="cartao-calculo">
-        {r.itens.length === 1 ? (
-          <CartaoResultado r={r} onLei={() => props.onConta(id, 0, "lei")} depois={props.variantes[id]} />
-        ) : (
-          <RaioX r={r} escolhido={aberta} onEscolher={(i) => props.onConta(id, i)} depois={props.variantes[id]} />
-        )}
-        <div className="acoes">
-          {r.itens.length === 1 && (
-            <button type="button" className="chip" aria-expanded={aberta !== undefined} onClick={() => props.onConta(id, 0)}>
-              {aberta !== undefined ? "Fechar a conta" : "Ver a conta"}
-            </button>
-          )}
-          <button type="button" className="chip" onClick={() => props.onCompartilhar(r)}>
-            <IconeCompartilhar /> Compartilhar
-          </button>
-          <button type="button" className="chip" onClick={props.onNovo}>
-            Nova consulta
-          </button>
-        </div>
-        {aberta !== undefined && (
-          <VerConta
-            r={r}
-            i={aberta}
-            aba={props.aba}
-            onAba={props.onAba}
-            ano={props.ano}
-            onAno={props.onAno}
-            variante2027={props.variantes[id]}
-          />
-        )}
-      </div>
-    );
-  };
 
   return (
     <div className="mensagem">
-      {passos.length > 0 && (
+      {passos.length > 0 && !m.metadata?.rapido && (
         <div className="mensagem">
           <button
             type="button"
@@ -448,8 +460,10 @@ function MensagemAssistente(props: {
             aria-expanded={passosAbertos}
             onClick={() => setPassosAbertos(!passosAbertos)}
           >
-            <IconeCheck /> {passos.length} {passos.length === 1 ? "passo" : "passos"} · calculado pela calculadora oficial da
-            Receita
+            <IconeCheck />
+            {temCalculo
+              ? `${passos.length} ${passos.length === 1 ? "passo" : "passos"} · calculado pela calculadora oficial da Receita`
+              : "Consultei a tabela oficial"}
             <IconeChevron aberto={passosAbertos} />
           </button>
           {passosAbertos && (
@@ -462,51 +476,20 @@ function MensagemAssistente(props: {
         </div>
       )}
       {m.parts.map((p, k) => {
-        const id = `${m.id}:${k}`;
-        if (p.type === "data-calculo") return cartao(p.data.r, p.data.entrada, id);
-        if (p.type === "data-erro")
+        const c = calculoDe(p);
+        if (c) return cartao(c.r, c.pedido, k);
+        if (p.type === "text" && !m.metadata?.rapido) {
+          // O aviso aparece uma vez na tela, fora do texto da IA.
+          const texto = p.text.replace(AVISO_SIMULACAO, "").trim();
+          if (!texto) return null;
           return (
-            <p key={id} className="alerta" role="alert">
-              <IconeInfo />
-              <span>{p.data.mensagem}</span>
-            </p>
-          );
-        if (p.type === "data-perguntaCenario")
-          return (
-            <div key={id} className="pergunta-cartao">
-              <p>De 2027 em diante as alíquotas ainda vão ser definidas. Como prefere simular?</p>
-              <div className="botoes">
-                <button
-                  type="button"
-                  className="chip"
-                  onClick={() =>
-                    props.onRapido({ ...p.data.entrada, cenario: "exemplo-receita-2027" }, "Usar o exemplo da Receita")
-                  }
-                >
-                  Usar o exemplo da Receita
-                </button>
-                <button
-                  type="button"
-                  className="chip"
-                  onClick={() => props.onRapido({ ...p.data.entrada, data: hojeISO() }, "Ver 2026 (oficial)")}
-                >
-                  Ver 2026 (oficial)
-                </button>
-              </div>
-            </div>
-          );
-        if ((p.type === "tool-calcular_tributos" || p.type === "tool-comparar_itens") && p.state === "output-available") {
-          const o = p.output as SaidaFerramenta;
-          return o.ok ? cartao(o.dados as Resultado, p.input as CalcularTributosInput, id) : null;
-        }
-        if (p.type === "text" && !m.metadata?.rapido && p.text.trim())
-          return (
-            <div key={id} className="texto-ia">
-              {p.text.split(/\n{2,}/).map((par, j) => (
+            <div key={`${m.id}:${k}`} className="texto-ia">
+              {texto.split(/\n{2,}/).map((par, j) => (
                 <p key={j} dangerouslySetInnerHTML={{ __html: negrito(par) }} />
               ))}
             </div>
           );
+        }
         return null;
       })}
       {v && !v.ok && (
@@ -514,11 +497,10 @@ function MensagemAssistente(props: {
           <IconeInfo />
           <span>
             Atenção: {v.suspeitos.join(", ")} {v.suspeitos.length === 1 ? "não veio" : "não vieram"} da calculadora oficial.
-            Confie nos valores do cartão.
+            Confie nos valores do resultado.
           </span>
         </p>
       )}
-      {temCalculo && !v?.avisoPresente && <p className="aviso-legal">{AVISO_SIMULACAO}</p>}
     </div>
   );
 }
@@ -529,14 +511,10 @@ function negrito(s: string): string {
   return esc.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br/>");
 }
 
-function Compositor(props: {
-  ocupado: boolean;
-  ia: string;
-  contexto?: Resultado;
-  onEnviar: (t: string) => void;
-  onConfig: () => void;
-}) {
+function Compositor(props: { ocupado: boolean; ia: string; onEnviar: (t: string) => void; onConfig: () => void }) {
   const [texto, setTexto] = useState("");
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => campo.current?.focus({ preventScroll: true }), []);
   return (
     <form
       className="compositor"
@@ -547,30 +525,19 @@ function Compositor(props: {
         setTexto("");
       }}
     >
-      <div className="contexto-chips">
-        {props.contexto && (
-          <>
-            <span>
-              <IconeLocal /> {props.contexto.local.nome}/{props.contexto.local.uf}
-            </span>
-            <span>
-              <IconeCalendario /> {dataBR(props.contexto.data)}
-            </span>
-          </>
-        )}
+      <div className="compositor-cab">
+        <label htmlFor="seguinte">Qual é a sua dúvida?</label>
         <button type="button" className="link-btn" onClick={props.onConfig}>
           IA: {props.ia}
         </button>
       </div>
       <div className="compositor-linha">
-        <label htmlFor="seguinte" className="vh">
-          Próxima pergunta
-        </label>
         <input
           id="seguinte"
+          ref={campo}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Pergunte outra coisa ou liste itens para comparar"
+          placeholder="Ex.: por que esse item paga menos?"
         />
         <button type="submit" className="btn-enviar" aria-label="Enviar pergunta" disabled={props.ocupado}>
           <IconeSeta />

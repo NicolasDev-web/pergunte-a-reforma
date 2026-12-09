@@ -1,5 +1,5 @@
 /**
- * O papel da caixa do Raio-X só pode mostrar números que vieram do motor (ou das somas do core).
+ * A nota que a pessoa baixa só pode mostrar números que vieram do motor (ou das somas do core).
  * Usa o carrinho gravado do motor oficial (packages/core/test/fixtures/carrinho-2026.json).
  */
 import { test } from "node:test";
@@ -35,5 +35,8 @@ test("o carimbo diz se é teste de 2026, oficial ou simulação", async () => {
   const r = await carrinho();
   assert.equal(notaDaSimulacao(r).carimbo.tipo, r.data.startsWith("2026") ? "teste" : "oficial");
   const simulado = { ...r, cenario: { ...r.cenario, oficial: false } };
-  assert.deepEqual(notaDaSimulacao(simulado).carimbo, { texto: "Simulação", tipo: "simulacao" });
+  assert.deepEqual(notaDaSimulacao(simulado).carimbo, {
+    texto: `${r.data.slice(0, 4)} (simulação)`,
+    tipo: "simulacao",
+  });
 });

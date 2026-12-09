@@ -1,15 +1,18 @@
 # CLAUDE.md — contexto para continuar o projeto
 
 ## O que é
+
 "Pergunte à Reforma": agente que responde em PT-BR quanto de CBS/IBS/IS incide numa operação, explica e cita a LC 214/2025. **A conta é sempre do motor oficial da Receita** (`engine/`, Java, tag fixada 1.6.1). O modelo de IA é do usuário (Claude/ChatGPT/Gemini via conector MCP, ou BYOK no site).
 
 ## Leia antes de mexer
+
 - `docs/PLANO.md`: escopo, semanas, riscos
 - `docs/ARQUITETURA.md`: componentes e fluxo
 - `packages/core/src/contracts.ts`: contratos das ferramentas (fonte da verdade)
 - `docs/adr/`: decisões; não contrarie sem uma nova ADR
 
 ## Regras do projeto
+
 1. **Nenhum número de imposto gerado por IA.** Valores vêm do motor; somas no `core` ou nos totais do motor. Valores trafegam como string (como o motor devolve).
 2. Toda resposta tem `AVISO_SIMULACAO` e a fundamentação legal.
 3. Ambiguidade de classificação → perguntar, não chutar (`ambiguo: true`).
@@ -25,9 +28,11 @@
 9. **Personalização: pergunte antes.** Para visual, texto ou fluxo, faça perguntas ao usuário com opções (uma recomendada) e mostre capturas depois.
 
 ## Stack
+
 pnpm workspaces · TypeScript estrito · zod · SDK MCP + MCP Apps · Next.js + Vercel AI SDK · transformers.js (embeddings locais) · Cloud Run (motor) · Vercel (site + MCP) · Upstash (limite de uso)
 
 ## Comandos
+
 - `pnpm install --ignore-scripts` (o postinstall do onnxruntime precisa de internet livre; no CI roda normal)
 - `pnpm --filter @reforma/search etl` → `.cache/` (clone oficial + SQLite) e `data/*.json`
 - `pnpm --filter @reforma/search avaliar [arquivo.yaml] [--hibrida] [--detalhe]`
@@ -49,6 +54,7 @@ pnpm workspaces · TypeScript estrito · zod · SDK MCP + MCP Apps · Next.js + 
 - Workflows: `ci` (sempre; job `integracao` roda os casos oficiais com o motor real e comenta na #12), `motor` (engine/**, comenta na #2 e publica a release), `busca` (embeddings + avaliação, comenta na #5), `deploy-motor` (manual), `dados` (publica os JSONs do ETL na release `dados-<tag>`, usada pelo `local.mjs`)
 
 ## Comportamento do motor que o core trata
+
 - Antes de 2027 o motor recusa `aliquotasNominais` (REG-036); a partir de 2027 exige (REG-037). `packages/core/src/cenarios.ts` decide.
 - `POST /observabilidade/regime-geral`: erro de item vem com HTTP 200 em `objetos[].erros`; erro da operação inteira (município/UF) vem 422 com `errors[]`.
 - Valores chegam como string com 2 casas; `decimal.ts` soma com BigInt (nada de float).
@@ -56,30 +62,35 @@ pnpm workspaces · TypeScript estrito · zod · SDK MCP + MCP Apps · Next.js + 
 - Testes oficiais com `@Disabled` são ignorados no gabarito.
 
 ## Site (apps/web)
+
 - Next 16 + React 19 + AI SDK 7. `@reforma/core/decimal` e `@reforma/core/contratos` são as únicas entradas do core usadas no navegador.
 - Cálculo sem IA: `/api/busca`, `/api/municipios`, `/api/calcular`. Chat: `/api/chat` (chave no cabeçalho `x-chave-ia`, nunca registrada). MCP: `/mcp` e `/saude` reaproveitam `apps/mcp/src/responder.ts`.
 - Cálculos rápidos entram na conversa como parte `data-calculo` (com um texto oculto para a IA ter contexto).
-- Identidade (ADR-007): símbolo "cinco viram dois" (`Marca.tsx`, igual ao `app/icon.svg`).
-  - Cabeçalho azul-noite com "Reforma" em terracota clara #F3966D.
-  - Formas das margens: terracota, noite e areia escura. Terracota é marca, não ação.
-- Visual: paleta "gov.br terroso" (ADR-006) sobre a composição editorial da ADR-005.
-  - Base branca; azul ardósia #345D96 para ação, link e CBS; areia, terracota, ocre e oliva.
-  - O fundo de simulação só aparece no selo e na faixa "Simulação"; o foco é ocre.
-  - Tributos: CBS primária, IBS-UF terracota, IBS-Mun ocre, IS argila, sempre com rótulo.
-  - Papel texturizado na página toda; formas (`FundoFormas`, no layout) fixas nas margens laterais, nunca atrás de conteúdo.
-  - Newsreader + IBM Plex via `next/font`; toda cor por token em `app/globals.css`.
+- Visual: "Risografia editorial" (ADR-009): papel recortado + risografia na interface e na arte.
+  - Papel #F4EFE6 com grão (ladrilho `public/grao-papel.png`); cartões #FBF8F1 com borda de tinta 2 px e sombra deslocada sem desfoque; cantos retos, nada de pílula nem branco puro.
+  - Cor com significado: cobalto = ação, link e CBS; barro = IBS-UF; sol = IBS-Mun e marca-texto (nunca letra, sempre com contorno); argila = IS; tributos sempre com rótulo.
+  - Simulação (2027) = contorno tracejado, não cor. Foco = tinta 3 px (papel sobre o noite).
+  - Tokens `--riso-*` e papéis (`--acao`, `--cartao`, `--kraft`…) em `app/globals.css`; toda cor por token.
+  - Newsreader + IBM Plex (Mono 700 na arte) via `next/font`.
   - Não parecer site do governo: nada de barra gov.br, brasão, Rawline ou #1351B4/#071D41.
-- Estante (`src/componentes/estante/`): introdução na home, abaixo da busca.
+- Identidade: símbolo "cinco viram dois" (`Marca.tsx` = `app/icon.svg`, sem filtros); cabeçalho e rodapé noite; "Reforma" com marca-texto sol.
+- Ilustrações (`src/componentes/arte/`, skill `ilustracao-colagem-risografia`): kit `colagem.tsx`, `Moldura.tsx`, registro em `catalogo.ts`.
+  - Cena = mecanismo com objetos; sem pessoas, logos, brasão ou valores de imposto.
+  - Renderizar e olhar em 1:1, 4:3 e 16:10 antes de integrar; id de filtro fixo por cena.
+- Home (`Inicio.tsx` + `arte/CenaInicio.tsx`, `arte/Papel.tsx`): cena sangrada (céu, sol, funil, bobina); título e busca sobre papel; a bobina vira o cupom dos exemplos. Interações só com transform no CSS.
+- Estante (`src/componentes/estante/`): fora da home por enquanto (vai para "Entenda a reforma").
   - Livro abre na mesa (`/?livro=id`); `papel.ts` tem a geometria testada.
   - Livros com dados: `src/lib/livros.ts` (artigos procurados pelo número; a 1ª fundamentação às vezes é de outro assunto).
 - Caixa (`src/componentes/caixa/`): só no Raio-X; o papel vem de `notaDaSimulacao()` (formatar.ts).
 - `useDialogo` (src/componentes/dialogo.ts): foco preso, Esc e retorno do foco, para todo modal.
 
 ## Achados nos dados oficiais
+
 - `NBS_APLICAVEL.NBSA_ANXO_ID` aponta para itens de anexo deslocados (ensino fundamental → "Ensino Infantil"). O cClassTrib está certo. O ETL ignora o texto do item para NBS.
 - Imposto Seletivo só vigora a partir de 2027-01-01. O ETL inclui regras "não encerradas" (inclusive futuras), e a data da operação é aplicada no cálculo.
 
 ## Ambiente
+
 - Motor local: `docker run -p 8080:8080 rtc-engine` → `RTC_ENGINE_URL=http://localhost:8080/api`
 - Swagger do motor: `http://localhost:8080/api/swagger-ui.html`
 - Exemplo oficial de operação: `docs/exemplos.md` no repositório da Receita

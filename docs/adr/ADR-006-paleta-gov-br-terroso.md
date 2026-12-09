@@ -1,6 +1,6 @@
 # ADR-006 — Paleta "gov.br terroso" (substitui as cores da ADR-005)
 
-**Status:** aceita · **Data:** 18/11/2026
+**Status:** aceita, em parte revogada pela ADR-009 (base branca, primária #345D96, formas das margens, foco ocre) · **Data:** 18/11/2026
 
 ## Contexto
 A ADR-005 trouxe a composição editorial: fios, seções numeradas, Newsreader e IBM Plex. A paleta dela (papel creme + azul #3B5BDB) foi trocada por uma derivada do Padrão Digital de Governo (DSGov). As cores foram extraídas dos sites gov.br/receitafederal, gov.br/fazenda, gov.br/planalto e gov.br/ds, mas só das famílias quentes do DSGov, para o site ter a familiaridade do padrão sem parecer site do governo. A especificação completa está em `docs/PROMPT_DESIGN_CORES.md`.
