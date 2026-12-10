@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Marca } from "./Marca";
+import { MCP_VISIVEL } from "./recursos";
 
 const ABAS = [
   { href: "/", nome: "Calcular" },
   { href: "/entenda", nome: "Entenda a reforma" },
-  { href: "/conectar", nome: "Usar no seu chat" },
+  ...(MCP_VISIVEL ? [{ href: "/conectar", nome: "Usar no seu chat" }] : []),
 ];
 
 /** Já na página inicial, "Calcular" e a marca recomeçam a conversa (auditoria UX-006). */

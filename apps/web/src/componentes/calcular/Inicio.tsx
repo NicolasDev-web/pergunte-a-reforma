@@ -61,6 +61,7 @@ export function Inicio(props: {
                   rotulo="O que você está comprando ou vendendo?"
                   expectativa="Mostra a CBS e o IBS, os tributos novos. Não inclui ICMS e ISS de hoje."
                   textoInicial={etapa.termo}
+                  comExemplos
                   iaDisponivel={props.iaDisponivel}
                   ocupado={props.ocupado}
                   onEscolher={(c, termo, lista) => setEtapa({ tipo: "ficha", c, termo, lista })}

@@ -4,12 +4,12 @@
  * resultado é recalculado, sem começar de novo.
  */
 import { useId, useRef, useState } from "react";
-import type { MunicipioResolvido } from "@reforma/core/contratos";
+import { detalheDoSeletivo, type MunicipioResolvido } from "@reforma/core/contratos";
 import { Busca } from "./Busca";
-import { CampoCidade, CampoData, CampoValor, classeEscolhida, nomeCidade, Situacao } from "./Campos";
+import { CampoCidade, CampoData, CamposSeletivo, CampoValor, classeEscolhida, nomeCidade, Situacao } from "./Campos";
 import { comData, type Pedido } from "./Ficha";
-import { base, dataBR, hojeISO, lerValor, reais, type Resultado } from "./formatar";
-import { ERRO, rotuloDoItem, type Candidato } from "./fluxo";
+import { base, compra, dataBR, hojeISO, lerValor, reais, type Resultado } from "./formatar";
+import { ERRO, lerExtras, rotuloDoItem, type Candidato, type Extras } from "./fluxo";
 import { salvarCidade } from "./preferencias";
 import { QualDestes } from "./QualDestes";
 
@@ -57,7 +57,7 @@ export function Respostas(props: {
     </li>
   );
 
-  const valorAtual = um ? (base(um) ?? pedido.entrada.itens[0]!.valor.toFixed(2)) : r.totais.vBC;
+  const valorAtual = um ? (base(um) ?? pedido.entrada.itens[0]!.valor.toFixed(2)) : compra(r);
 
   return (
     <div className="respostas" onKeyDown={(e) => e.key === "Escape" && aberta && fechar()}>
@@ -169,6 +169,9 @@ function Editor(props: Parameters<typeof Respostas>[0] & { qual: Qual; onFeito: 
   );
 }
 
+/** O item tem alguma pergunta própria (situação, motor do carro, maços)? */
+const temPergunta = (c: Candidato) => c.classificacaoAmbigua || !!detalheDoSeletivo(c.codigo);
+
 /** Trocar o produto (ou a situação dele) sem sair do resultado. */
 function TrocarItem(
   props: Parameters<typeof Respostas>[0] & {
@@ -185,8 +188,14 @@ function TrocarItem(
   const [novo, setNovo] = useState<{ c: Candidato; termo: string }>();
   const [escolha, setEscolha] = useState<string | undefined>(atual?.classificacaoAmbigua ? item.cClassTrib : undefined);
   const [erroSituacao, setErroSituacao] = useState("");
+  const [extras, setExtras] = useState<Extras>({
+    combustivel: item.veiculo?.combustivel,
+    potencia: item.veiculo?.potenciaCv?.toString(),
+    macos: item.quantidade?.toString(),
+  });
+  const [erroExtras, setErroExtras] = useState("");
   const grupo = useRef<HTMLFieldSetElement>(null);
-  const alvo = novo?.c ?? (atual?.classificacaoAmbigua ? atual : undefined);
+  const alvo = novo?.c ?? (atual && temPergunta(atual) ? atual : undefined);
 
   const aplicar = (c: Candidato, rotulo: string, escolhida?: string) => {
     const classe = classeEscolhida(c, escolhida);
@@ -194,13 +203,15 @@ function TrocarItem(
       setErroSituacao(ERRO.situacao);
       return grupo.current?.querySelector("input")?.focus();
     }
+    const seletivo = lerExtras(c.codigo, extras);
+    if ("erro" in seletivo) return setErroExtras(seletivo.erro);
     const codigo = c.nomenclatura === "NBS" ? { nbs: c.codigo } : { ncm: c.codigo };
     void props.recalcular({
       candidato: c,
       entrada: {
         ...pedido.entrada,
         local: { municipio: props.r.local.codigo },
-        itens: [{ rotulo, ...codigo, cst: classe.cst, cClassTrib: classe.cClassTrib, valor: item.valor }],
+        itens: [{ rotulo, ...codigo, ...seletivo, cst: classe.cst, cClassTrib: classe.cClassTrib, valor: item.valor }],
       },
     });
   };
@@ -208,9 +219,11 @@ function TrocarItem(
   const escolher = (c: Candidato, termo: string) => {
     setLista(undefined);
     setErroSituacao("");
-    if (!c.classificacaoAmbigua) return aplicar(c, rotuloDoItem(termo, c));
+    setErroExtras("");
+    if (!temPergunta(c)) return aplicar(c, rotuloDoItem(termo, c));
     setNovo({ c, termo });
     setEscolha(undefined);
+    setExtras({});
     setTimeout(() => grupo.current?.querySelector("input")?.focus(), 0);
   };
 
@@ -239,15 +252,26 @@ function TrocarItem(
           {alvo && (
             <>
               {novo && <p className="editor-item">{rotuloDoItem(novo.termo, novo.c)}</p>}
-              <Situacao
-                key={alvo.codigo}
-                candidato={alvo}
-                escolha={escolha}
-                grupoRef={grupo}
-                erro={erroSituacao}
-                onEscolher={(v) => {
-                  setEscolha(v);
-                  setErroSituacao("");
+              {alvo.classificacaoAmbigua && (
+                <Situacao
+                  key={alvo.codigo}
+                  candidato={alvo}
+                  escolha={escolha}
+                  grupoRef={grupo}
+                  erro={erroSituacao}
+                  onEscolher={(v) => {
+                    setEscolha(v);
+                    setErroSituacao("");
+                  }}
+                />
+              )}
+              <CamposSeletivo
+                codigo={alvo.codigo}
+                extras={extras}
+                erro={erroExtras}
+                onChange={(x) => {
+                  setExtras(x);
+                  setErroExtras("");
                 }}
               />
             </>

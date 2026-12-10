@@ -12,6 +12,7 @@ import { CASOS } from "../../../packages/core/test/casos.ts";
 import {
   decidirBusca,
   ERRO,
+  lerExtras,
   manchete,
   mensagemErroCalculo,
   nomeSimples,
@@ -21,6 +22,7 @@ import {
   semResultado,
   textoSubstituicao,
 } from "../src/componentes/calcular/fluxo.ts";
+import { base, compra } from "../src/componentes/calcular/formatar.ts";
 
 function busca(
   nivelConfianca: BuscarProdutoOutput["nivelConfianca"],
@@ -124,4 +126,28 @@ test("os erros saem em português simples, sem o texto técnico do motor", () =>
   assert.equal(mensagemErroCalculo({ tipo: "conexao", mensagem: "x" }), ERRO.semConexao);
   assert.equal(mensagemErroCalculo(undefined), ERRO.generico);
   assert.equal(semResultado("batom"), 'Não encontramos "batom". Tente uma palavra mais simples (ex.: "energia elétrica").');
+});
+
+test("Imposto Seletivo: a ficha só segue com o combustível ou os maços respondidos", () => {
+  assert.deepEqual(lerExtras("87032210", {}), { erro: ERRO.combustivel });
+  assert.deepEqual(lerExtras("87032210", { combustivel: "flex" }), { veiculo: { combustivel: "flex" } });
+  // elétrico troca o código; "Não sei" deixa a potência de fora
+  assert.deepEqual(lerExtras("87032210", { combustivel: "eletrico", potencia: "70" }), {
+    ncm: "87038000",
+    veiculo: { combustivel: "eletrico", potenciaCv: 70 },
+  });
+  assert.deepEqual(lerExtras("24022000", { macos: "0" }), { erro: ERRO.macos });
+  assert.deepEqual(lerExtras("24022000", { macos: "2" }), { quantidade: 2 });
+  assert.deepEqual(lerExtras("10063021", {}), {});
+});
+
+test("o valor da compra não inclui o Imposto Seletivo, que o motor soma à base", () => {
+  const item = {
+    memoria: [
+      { etapa: "base", rotulo: "Base de cálculo", unidade: "R$", valor: "104.20" },
+      { etapa: "is", rotulo: "Imposto Seletivo", unidade: "R$", valor: "4.20" },
+    ],
+  } as unknown as Parameters<typeof base>[0];
+  assert.equal(base(item), "100.00");
+  assert.equal(compra({ totais: { vBC: "104.20", vIS: "4.20" } } as Parameters<typeof compra>[0]), "100.00");
 });

@@ -34,7 +34,7 @@ export const Cenario = z.object({
 });
 export type Cenario = z.infer<typeof Cenario>;
 
-export const NOMES_CENARIOS = ["ano-teste-2026", "exemplo-receita-2027"] as const;
+export const NOMES_CENARIOS = ["ano-teste-2026", "cbs-2027-senado", "estimativa-2033", "exemplo-receita-2027"] as const;
 
 /** O que o modelo pode pedir: um cenário pronto ou alíquotas informadas pela pessoa. */
 export const CenarioEntrada = z.union([
@@ -92,6 +92,8 @@ export const CandidatoProduto = z.object({
   outrasClassificacoes: z.array(ClassificacaoProduto),
   impostoSeletivo: z.boolean(),
   score: z.number(),
+  apelido: z.string().optional().describe("Nome de todo dia do item"),
+  semCalculo: z.string().optional().describe("Se presente, não calcule: explique este motivo à pessoa"),
 });
 
 export const BuscarProdutoOutput = z.object({
@@ -107,6 +109,13 @@ export type BuscarProdutoOutput = z.infer<typeof BuscarProdutoOutput>;
 // 2) calcular_tributos  e  3) comparar_itens
 // ---------------------------------------------------------------------------
 
+export const COMBUSTIVEIS = ["flex", "gasolina", "etanol", "eletrico", "hibrido-flex", "hibrido-gasolina", "diesel"] as const;
+export type Combustivel = (typeof COMBUSTIVEIS)[number];
+
+/** O que o Imposto Seletivo precisa saber além do valor: do carro, o motor; do cigarro, quantos maços. */
+export const detalheDoSeletivo = (codigo: string): "carro" | "cigarro" | undefined =>
+  codigo.startsWith("8703") ? "carro" : codigo === "24022000" ? "cigarro" : undefined;
+
 export const ItemOperacao = z
   .object({
     rotulo: z.string().describe('Nome amigável, ex.: "Arroz 5 kg"'),
@@ -121,8 +130,15 @@ export const ItemOperacao = z
     cst: z.string().regex(/^\d{3}$/),
     cClassTrib: z.string().regex(/^\d{6}$/),
     valor: z.number().positive().describe("Base de cálculo em R$ (valor da operação)"),
-    quantidade: z.number().positive().optional(),
+    quantidade: z.number().positive().optional().describe("Cigarro: número de maços (obrigatório a partir de 2027)"),
     unidade: z.string().optional(),
+    veiculo: z
+      .object({
+        combustivel: z.enum(COMBUSTIVEIS),
+        potenciaCv: z.number().positive().max(2000).optional().describe("Potência do motor em cv, se a pessoa souber"),
+      })
+      .optional()
+      .describe("Carro (NCM 8703) a partir de 2027: define o Imposto Seletivo. Pergunte, não suponha."),
   })
   .refine((i) => !(i.ncm && i.nbs), { message: "Informe NCM ou NBS, não os dois" });
 export type ItemOperacao = z.infer<typeof ItemOperacao>;

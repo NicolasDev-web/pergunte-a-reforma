@@ -8,7 +8,9 @@ const config: NextConfig = {
   transpilePackages: ["@reforma/core", "@reforma/search", "@reforma/mcp"],
   outputFileTracingRoot: raiz,
   // Os dados abertos (data/*.json) e os sinônimos são lidos do disco em tempo de execução.
-  outputFileTracingIncludes: { "/**": ["../../data/*.json", "../../packages/search/sinonimos.yaml"] },
+  outputFileTracingIncludes: {
+    "/**": ["../../data/*.json", "../../packages/search/sinonimos.yaml", "../../packages/search/dia-a-dia.yaml"],
+  },
   poweredByHeader: false,
   agentRules: false,
 };

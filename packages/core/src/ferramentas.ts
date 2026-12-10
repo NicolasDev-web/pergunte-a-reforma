@@ -21,6 +21,7 @@ import { resolverCenario } from "./cenarios.ts";
 import { resolverMunicipio, type Dados } from "./dados.ts";
 import { porcento, reais } from "./decimal.ts";
 import { explicarErro } from "./erros.ts";
+import { avisosDoSeletivo, seletivoDoItem } from "./seletivo.ts";
 import { ClienteMotor, ErroMotor, fundamentacaoDe, montarOperacao, normalizarResposta } from "./motor.ts";
 
 export type Resultado<T> =
@@ -102,6 +103,8 @@ export function buscarProduto(ctx: Contexto, entrada: unknown): Resultado<Buscar
       .map(classe),
     impostoSeletivo: c.impostoSeletivo,
     score: Math.round(c.score * 100) / 100,
+    ...(c.apelido ? { apelido: c.apelido } : {}),
+    ...(c.semCalculo ? { semCalculo: c.semCalculo } : {}),
   }));
   const dados: BuscarProdutoOutput = {
     candidatos,
@@ -114,7 +117,8 @@ export function buscarProduto(ctx: Contexto, entrada: unknown): Resultado<Buscar
       `${i + 1}. ${c.nomenclatura} ${c.codigo} — ${c.descricao} (${c.hierarquia.slice(0, 2).map(curto).join(" › ")})\n` +
       `   provável: CST ${c.classificacaoProvavel.cst} / cClassTrib ${c.classificacaoProvavel.cClassTrib} — ${c.classificacaoProvavel.descricao}` +
       (c.classificacaoAmbigua ? " [há outras classificações possíveis: pergunte o contexto]" : "") +
-      (c.impostoSeletivo ? " [tem Imposto Seletivo]" : ""),
+      (c.impostoSeletivo ? " [tem Imposto Seletivo]" : "") +
+      (c.semCalculo ? ` [NÃO calcule: ${c.semCalculo}]` : ""),
   );
   const resumo =
     (candidatos.length ? linhas.join("\n") : "Nenhum candidato encontrado. Peça mais detalhes ou tente termosTecnicos.") +
@@ -134,11 +138,22 @@ export async function calcularTributos(ctx: Contexto, entrada: unknown): Promise
   if (!v.ok) return falha("entrada", v.msg);
   const e = v.dados;
 
+  // Regra própria (CST 62x) o motor trata; com outra classificação sairia um número errado.
+  const motivo = e.itens
+    .map((i) => (i.ncm && !i.cClassTrib.startsWith("62") ? ctx.busca.semCalculo(i.ncm) : undefined))
+    .find(Boolean);
+  if (motivo) return falha("pergunte", motivo);
+
   const mun = resolverMunicipio(ctx.dados.municipios, e.local.municipio, e.local.uf);
   if (!mun.ok) return falha("pergunte", mun.mensagem, { opcoes: mun.opcoes });
 
   const cen = resolverCenario(e.data, e.cenario);
   if (!cen.ok) return falha("pergunte", cen.mensagem, { opcoes: cen.opcoes });
+
+  for (const item of e.itens) {
+    const s = seletivoDoItem(item, e.data);
+    if (s && "falta" in s) return falha("pergunte", s.falta);
+  }
 
   const operacao = montarOperacao(e, mun.municipio, cen.cenario);
   let resposta;
@@ -165,7 +180,7 @@ export async function calcularTributos(ctx: Contexto, entrada: unknown): Promise
     resposta,
     municipio: mun.municipio,
     cenario: cen.cenario,
-    avisos: cen.avisos,
+    avisos: [...cen.avisos, ...avisosDoSeletivo(e.itens, e.data)],
     versaoMotor,
     dados: ctx.dados,
   });

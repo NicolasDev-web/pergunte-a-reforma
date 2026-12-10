@@ -2,8 +2,8 @@
  * Decisões e frases do fluxo da tela, sem React (testadas em test/fluxo.test.ts).
  * Nenhuma conta de imposto aqui: os valores são os textos que vieram do motor (ou das somas do core).
  */
-import type { BuscarProdutoOutput } from "@reforma/core/contratos";
-import { base, reais, totalItem, type Resultado } from "./formatar.ts";
+import { detalheDoSeletivo, type BuscarProdutoOutput, type Combustivel } from "@reforma/core/contratos";
+import { base, compra as valorDaCompra, reais, totalItem, type Resultado } from "./formatar.ts";
 
 export type Candidato = BuscarProdutoOutput["candidatos"][number];
 
@@ -64,7 +64,8 @@ function limpar(s: string): string {
 }
 
 /** Nome curto para o cartão e para o resultado: "Serviços de pré-escola" → "Pré-escola". */
-export function nomeSimples(c: Pick<Candidato, "descricao" | "hierarquia">): string {
+export function nomeSimples(c: Pick<Candidato, "descricao" | "hierarquia" | "apelido">): string {
+  if (c.apelido) return c.apelido;
   const proprio = limpar(c.descricao);
   if (!GENERICO.test(proprio)) return maiuscula(cortar(proprio, 70));
   const pai = [...c.hierarquia]
@@ -84,9 +85,43 @@ export function detalheSimples(c: Pick<Candidato, "descricao" | "hierarquia">): 
 }
 
 /** Como o item aparece no resultado: o que a pessoa digitou, salvo se digitou uma pergunta. */
-export function rotuloDoItem(termo: string, c: Pick<Candidato, "descricao" | "hierarquia">): string {
+export function rotuloDoItem(termo: string, c: Pick<Candidato, "descricao" | "hierarquia" | "apelido">): string {
   const t = termo.trim();
-  return !t || parecePergunta(t) ? nomeSimples(c) : maiuscula(t).slice(0, 60);
+  return c.apelido || !t || parecePergunta(t) ? nomeSimples(c) : maiuscula(t).slice(0, 60);
+}
+
+// ---------------------------------------------------------------------------
+// Imposto Seletivo: o que perguntar a mais
+// ---------------------------------------------------------------------------
+
+export interface Extras {
+  combustivel?: Combustivel;
+  /** cv, como veio da lista; vazio = "Não sei". */
+  potencia?: string;
+  macos?: string;
+}
+
+export const CARRO_ELETRICO = "87038000";
+
+/** As respostas da ficha viram campos do item (e, no carro, o código certo para elétrico). */
+export function lerExtras(
+  codigo: string,
+  extras: Extras,
+): { erro: string } | { ncm?: string; quantidade?: number; veiculo?: { combustivel: Combustivel; potenciaCv?: number } } {
+  const tipo = detalheDoSeletivo(codigo);
+  if (tipo === "carro") {
+    const combustivel = codigo === CARRO_ELETRICO ? "eletrico" : extras.combustivel;
+    if (!combustivel) return { erro: ERRO.combustivel };
+    return {
+      ...(combustivel === "eletrico" ? { ncm: CARRO_ELETRICO } : {}),
+      veiculo: { combustivel, ...(extras.potencia ? { potenciaCv: Number(extras.potencia) } : {}) },
+    };
+  }
+  if (tipo === "cigarro") {
+    const n = Number(extras.macos);
+    return Number.isInteger(n) && n > 0 ? { quantidade: n } : { erro: ERRO.macos };
+  }
+  return {};
 }
 
 // ---------------------------------------------------------------------------
@@ -115,7 +150,7 @@ export function manchete(r: Resultado): Manchete {
   if (r.itens.every((it) => it.erros.length))
     return { antes: um ? "Não deu para calcular este item." : "Não deu para calcular estes itens.", depois: "" };
 
-  const compra = um ? (base(um) ?? r.totais.vBC) : r.totais.vBC;
+  const compra = um ? (base(um) ?? valorDaCompra(r)) : valorDaCompra(r);
   const total = um ? totalItem(um) : r.totais.vTributos;
   const calculados = r.itens.filter((it) => !it.erros.length).length;
   const inicio = um
@@ -155,11 +190,24 @@ export function textoSubstituicao(ano: number): string {
   return "Não é um imposto a mais: a CBS substituiu o PIS e a Cofins, e o IBS substituiu o ICMS e o ISS.";
 }
 
+/** De onde vieram as alíquotas de um ano simulado, em uma frase. */
+export function origemAliquotas(cenario: string, ano: number): string {
+  if (cenario === "personalizado") return "Conta feita com as alíquotas que você informou.";
+  if (cenario === "estimativa-2033") return "Estimativa com alíquota total de 26,5%; a definitiva ainda não saiu.";
+  if (cenario === "cbs-2027-senado")
+    return ano <= 2028
+      ? "Conta feita com a alíquota que o Senado aprovou para 2027; falta publicar."
+      : "Conta feita com as alíquotas de 2027: as destes anos ainda não foram definidas.";
+  return "Conta feita com alíquotas de exemplo da Receita; as definitivas ainda vão ser fixadas.";
+}
+
 // ---------------------------------------------------------------------------
 // Erros em português
 // ---------------------------------------------------------------------------
 
 export const ERRO = {
+  combustivel: "Escolha o combustível.",
+  macos: "Digite quantos maços são, por exemplo 1.",
   foraDoAr: "A calculadora oficial está fora do ar. Tente de novo em alguns minutos.",
   item: "Não deu para calcular este item com essa descrição. Escolha outra opção do produto.",
   valor: "Digite o valor, por exemplo 1.200,00.",

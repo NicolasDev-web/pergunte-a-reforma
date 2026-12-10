@@ -19,6 +19,7 @@ import {
   type ResultadoItem,
 } from "./contracts.ts";
 import type { Dados } from "./dados.ts";
+import { seletivoDoItem, type Seletivo } from "./seletivo.ts";
 import { canonico, percentual, somar } from "./decimal.ts";
 
 // ---------------------------------------------------------------------------
@@ -40,7 +41,8 @@ export interface OperacaoMotor {
     baseCalculo: number;
     quantidade?: number;
     unidade?: string;
-    aliquotasNominais?: { cbs: number; ibsEstadual: number; ibsMunicipal: number };
+    impostoSeletivo?: Seletivo["grupo"];
+    aliquotasNominais?: { cbs: number; ibsEstadual: number; ibsMunicipal: number; impostoSeletivo?: Seletivo["aliquotas"] };
   }[];
 }
 
@@ -194,17 +196,26 @@ export function montarOperacao(entrada: CalcularTributosInput, municipio: Munici
     dhFatoGerador: `${dia}T12:00:00-03:00`,
     municipio: municipio.codigo,
     uf: municipio.uf,
-    itens: entrada.itens.map((it, i) => ({
-      numero: i + 1,
-      ...(it.ncm ? { ncm: it.ncm } : {}),
-      ...(it.nbs ? { nbs: it.nbs } : {}),
-      cst: it.cst,
-      cClassTrib: it.cClassTrib,
-      baseCalculo: it.valor,
-      ...(it.quantidade !== undefined ? { quantidade: it.quantidade } : {}),
-      ...(it.unidade ? { unidade: it.unidade } : {}),
-      ...(cenario.aliquotasNominais ? { aliquotasNominais: cenario.aliquotasNominais } : {}),
-    })),
+    itens: entrada.itens.map((it, i) => {
+      const s = seletivoDoItem(it, dia);
+      const seletivo = s && !("falta" in s) ? s : undefined;
+      const aliquotas = cenario.aliquotasNominais;
+      return {
+        numero: i + 1,
+        ...(it.ncm ? { ncm: it.ncm } : {}),
+        ...(it.nbs ? { nbs: it.nbs } : {}),
+        cst: it.cst,
+        cClassTrib: it.cClassTrib,
+        // O motor soma o Imposto Seletivo a esta base para calcular a CBS e o IBS.
+        baseCalculo: it.valor,
+        ...(it.quantidade !== undefined ? { quantidade: it.quantidade } : {}),
+        ...(it.unidade ? { unidade: it.unidade } : {}),
+        ...(seletivo ? { impostoSeletivo: seletivo.grupo } : {}),
+        ...(aliquotas
+          ? { aliquotasNominais: { ...aliquotas, ...(seletivo ? { impostoSeletivo: seletivo.aliquotas } : {}) } }
+          : {}),
+      };
+    }),
   };
 }
 

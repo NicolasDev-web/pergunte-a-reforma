@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Papel } from "@/componentes/arte/Papel";
 import { ChatAdaptador } from "@/componentes/arte/Spots";
+import { MCP_VISIVEL } from "@/componentes/recursos";
 import { Rodape } from "@/componentes/Rodape";
 
 export const metadata: Metadata = { title: "Usar no seu chat · Pergunte à Reforma" };
@@ -11,6 +13,7 @@ export const metadata: Metadata = { title: "Usar no seu chat · Pergunte à Refo
  * oficial. Título e endereço sobre papel; a arte é decorativa e não traz logos.
  */
 export default async function Conectar() {
+  if (!MCP_VISIVEL) redirect("/");
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");

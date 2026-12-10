@@ -1,6 +1,6 @@
 # Avaliação da busca (lexica): busca-nao-visto.yaml
 
-Data: 2026-11-18 · 40 consultas · carga do índice 832 ms · consulta média 1.1 ms
+Data: 2026-12-10 · 40 consultas · carga do índice 1715 ms · consulta média 1.5 ms
 
 | Métrica | Resultado |
 |---|---|

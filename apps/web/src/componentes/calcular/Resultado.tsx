@@ -1,16 +1,18 @@
 "use client";
 /**
- * O resultado em três camadas: a frase (para qualquer pessoa), o que muda em 2027 (tracejado = simulação)
- * e, atrás de um clique, o cálculo e a lei. O "Modo contador" acrescenta os códigos.
+ * O resultado em três camadas: a frase (para qualquer pessoa), como vai ficar em 2027 e 2033 (tracejado =
+ * simulação) e, atrás de um clique, o cálculo e a lei. O "Modo contador" acrescenta os códigos.
  * Todo número vem do motor (ou das somas do core); a tela só escreve as frases em volta.
  */
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { somar } from "@reforma/core/decimal";
 import { BobinaInicio } from "../arte/CenaInicio";
 import { MaquinaDeSomar } from "../arte/Spots";
 import { IconeInfo, IconeLei } from "../Icones";
 import { Compartilhar } from "./Compartilhar";
 import type { Pedido } from "./Ficha";
 import {
+  compra,
   citacao,
   COR,
   dataBR,
@@ -23,18 +25,20 @@ import {
   tributos,
   type Resultado,
 } from "./formatar";
-import { ERRO, eTeste2026, FRASE_TESTE, manchete, rotuloAno, textoSubstituicao } from "./fluxo";
+import { ERRO, eTeste2026, FRASE_TESTE, manchete, origemAliquotas, rotuloAno, textoSubstituicao } from "./fluxo";
 import { Respostas } from "./Respostas";
 
 export type Variante = Resultado | "carregando" | "erro";
+/** O mesmo cálculo nos anos seguintes. */
+export type Futuro = Partial<Record<2027 | 2033, Variante>>;
 type Item = Resultado["itens"][number];
 
 export function CartaoResultado(props: {
   r: Resultado;
   /** A entrada usada, para editar e recalcular. */
   pedido?: Pedido;
-  /** O mesmo cálculo em 2027 (só quando o resultado é o de teste de 2026). */
-  depois?: Variante;
+  /** O mesmo cálculo em 2027 e 2033 (só quando o resultado é o de teste de 2026). */
+  futuro?: Futuro;
   contador: boolean;
   onContador: (ligado: boolean) => void;
   ocupado: boolean;
@@ -123,10 +127,8 @@ export function CartaoResultado(props: {
           {teste && !todosComErro && Number(total) > 0 && <p className="explicacao">{FRASE_TESTE}</p>}
           {!r.cenario.oficial && !todosComErro && (
             <p className="explicacao">
-              {textoSubstituicao(Number(r.data.slice(0, 4)))}{" "}
-              {r.cenario.nome === "personalizado"
-                ? "Conta feita com as alíquotas que você informou."
-                : "Conta feita com alíquotas de exemplo da Receita; as definitivas ainda vão ser fixadas."}
+              {textoSubstituicao(Number(r.data.slice(0, 4)))} {origemAliquotas(r.cenario.nome, Number(r.data.slice(0, 4)))}
+              {Number(r.totais.vIS) > 0 && " O Imposto Seletivo segue a MP 1.399/2026, ainda em votação."}
             </p>
           )}
 
@@ -192,39 +194,114 @@ export function CartaoResultado(props: {
         </div>
       </div>
 
-      {/* 2027 é outro pedaço de papel, tracejado, embaixo (lado a lado, parecia "vai subir"). */}
-      {teste && !todosComErro && <Bloco2027 depois={props.depois} />}
+      {/* O futuro é outro pedaço de papel, tracejado, embaixo do resultado de hoje. */}
+      {teste && !todosComErro && <ComoVaiFicar futuro={props.futuro} />}
     </article>
   );
 }
 
-/** O mesmo cálculo em 2027. Sempre diz que o imposto novo substitui um antigo. */
-function Bloco2027({ depois }: { depois?: Variante }) {
+/** Um cartão por imposto novo. O IBS vai junto (estado + cidade): a divisão de 2033 ainda não foi definida. */
+const NOVOS = [
+  {
+    campo: "vCBS",
+    sigla: "CBS",
+    quem: "imposto federal",
+    explica: "Entra no lugar do PIS e da Cofins, já em 2027.",
+  },
+  {
+    campo: "vIBS",
+    sigla: "IBS",
+    quem: "imposto do estado e da cidade",
+    explica: "Entra no lugar do ICMS e do ISS, aos poucos, de 2029 a 2032. Em 2027 ainda é quase nada.",
+  },
+  {
+    campo: "vIS",
+    sigla: "IS",
+    quem: "imposto seletivo",
+    explica: "Um extra sobre o que faz mal à saúde ou ao meio ambiente.",
+  },
+] as const;
+
+const NOTA_SELETIVO =
+  "Imposto Seletivo: alíquota proposta para 2027 (MP 1.399/2026, em votação), repetida em 2033, que ainda não foi definido.";
+
+/** A mesma compra em 2027 e 2033: um cartão para cada imposto novo, com o que ele substitui e quanto dá. */
+function ComoVaiFicar({ futuro }: { futuro?: Futuro }) {
   const id = useId();
-  const d = typeof depois === "object" ? depois : undefined;
-  const falhou = depois === "erro" || (d && d.itens.every((it) => it.erros.length));
-  const fora = d && !falhou ? d.itens.filter((it) => it.erros.length).length : 0;
-  const valor = d ? (d.itens.length === 1 ? totalItem(d.itens[0]!) : d.totais.vTributos) : undefined;
+  const anos = ([2027, 2033] as const).map((ano) => {
+    const v = futuro?.[ano];
+    const r = typeof v === "object" && !v.itens.every((it) => it.erros.length) ? v : undefined;
+    const falhou = v === "erro" || (typeof v === "object" && !r);
+    return { ano, r, falhou, fora: r ? r.itens.filter((it) => it.erros.length).length : 0 };
+  });
+  const [de2027, de2033] = [anos[0]!, anos[1]!];
+  const completo = de2033.r && !de2033.fora ? de2033.r : undefined;
+  const impostos = NOVOS.filter((n) => n.campo !== "vIS" || anos.some((a) => Number(a.r?.totais.vIS) > 0));
+  const celula = (a: (typeof anos)[number], campo: (typeof NOVOS)[number]["campo"] | "vTributos") =>
+    a.r ? reais(a.r.totais[campo]) : a.falhou ? "—" : "…";
+
   return (
-    <section className="bloco-2027" aria-labelledby={id}>
-      <h3 id={id}>2027 (simulação)</h3>
-      {falhou ? (
-        <p>Não deu para simular 2027 para este item.</p>
-      ) : valor !== undefined ? (
-        <p className="bloco-valor">
-          <strong className="num" style={{ "--n": reais(valor).length } as CSSProperties}>
-            {reais(valor)}
-          </strong>{" "}
-          de {Number(d!.totais.vIS) > 0 ? "CBS, IBS e IS" : "CBS e IBS"} nesta mesma compra
-          {fora > 0 && ` (${fora} ${fora === 1 ? "item ficou" : "itens ficaram"} de fora)`}
-        </p>
-      ) : (
-        <p className="carregando">
-          <MaquinaDeSomar className="somando-mini" /> Calculando 2027…
-        </p>
+    <section className="bloco-futuro" aria-labelledby={id} aria-busy={anos.some((a) => !a.r && !a.falhou)}>
+      <h3 id={id}>Como vai ficar</h3>
+      {impostos.map((n) => (
+        <article key={n.campo} className={`cartao-imposto imposto-${n.sigla.toLowerCase()}`}>
+          <h4>
+            <strong>{n.sigla}</strong> {n.quem}
+          </h4>
+          <p>{n.explica}</p>
+          <dl className="num">
+            <div>
+              <dt>em 2027</dt>
+              <dd>{celula(de2027, n.campo)}</dd>
+            </div>
+            <div>
+              <dt>
+                em 2033 <small>(estimativa)</small>
+              </dt>
+              <dd>{celula(de2033, n.campo)}</dd>
+            </div>
+          </dl>
+        </article>
+      ))}
+      <dl className="total-impostos num">
+        <div>
+          <dt>Total em 2027</dt>
+          <dd>{celula(de2027, "vTributos")}</dd>
+        </div>
+        <div>
+          <dt>Total em 2033</dt>
+          <dd>{celula(de2033, "vTributos")}</dd>
+        </div>
+      </dl>
+      {anos.map(
+        (a) =>
+          (a.falhou || a.fora > 0) && (
+            <p key={a.ano}>
+              {a.falhou
+                ? `Não deu para simular ${a.ano}.`
+                : `Em ${a.ano}, ${a.fora} ${a.fora === 1 ? "item ficou" : "itens ficaram"} de fora.`}
+            </p>
+          ),
       )}
-      <p>{textoSubstituicao(2027)}</p>
-      {!falhou && <p className="bloco-nota">Com alíquotas de exemplo da Receita; as definitivas ainda vão ser fixadas.</p>}
+      {completo &&
+        (Number(completo.totais.vTributos) > 0 ? (
+          <div className="ano-total">
+            <p>
+              Em 2033, {reais(compra(completo))} + imposto novo ={" "}
+              <strong className="num">{reais(somar([compra(completo), completo.totais.vTributos]))}</strong>
+            </p>
+            <p>
+              <strong>Não quer dizer que vai ficar {reais(completo.totais.vTributos)} mais caro:</strong> o preço de hoje já tem
+              os impostos antigos dentro, e eles vão sair.
+            </p>
+          </div>
+        ) : (
+          <p className="ano-total">Este item continua sem pagar o imposto novo depois da reforma.</p>
+        ))}
+      <p className="bloco-nota">
+        2027: alíquota aprovada pelo Senado em 9/12/2026, ainda a publicar. 2033: estimativa com alíquota total de 26,5%.
+        {impostos.some((n) => n.campo === "vIS") && ` ${NOTA_SELETIVO}`}
+      </p>
     </section>
   );
 }
@@ -411,6 +488,8 @@ function Calculo({ item, aba, onAba }: { item: Item; aba: Aba; onAba: (a: Aba) =
 /** De onde vieram as alíquotas, em palavras (o identificador interno do cenário não aparece). */
 function aliquotasDe(r: Resultado): string {
   if (r.cenario.nome === "personalizado") return "informadas por você";
+  if (r.cenario.nome === "cbs-2027-senado") return "CBS aprovada pelo Senado para 2027 e IBS de 0,1%";
+  if (r.cenario.nome === "estimativa-2033") return "estimativa para 2033 (CBS 10,5% e IBS 16%)";
   return r.cenario.oficial ? "de teste de 2026, definidas na lei" : "exemplo da documentação da Receita";
 }
 

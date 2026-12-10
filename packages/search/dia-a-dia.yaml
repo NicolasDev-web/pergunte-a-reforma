@@ -1,0 +1,110 @@
+# Itens do dia a dia, conferidos um a um no motor oficial.
+#
+# Por que existe: a tabela oficial liga regras a códigos de produto, mas (1) os regimes que dependem do tipo
+# de serviço (restaurante, hotel, ônibus, aluguel...) não vêm ligados a código nenhum e (2) algumas regras
+# condicionais (acessibilidade, uso rural) acabam valendo como padrão. E a busca por texto erra palavras
+# soltas ("carro" achava um guindaste).
+
+# Quando a pessoa digita exatamente um destes termos. Um item: segue direto. Vários: "Qual destes?".
+palavras:
+  # o combustível e a potência a ficha pergunta
+  - termos: [carro, carros, automóvel, carro novo]
+    itens:
+      - { codigo: "87032210", nome: "Carro" }
+  - termos: [carro elétrico]
+    itens:
+      - { codigo: "87038000", nome: "Carro elétrico" }
+  - termos: [cerveja]
+    itens:
+      - { codigo: "22030000", nome: "Cerveja" }
+  - termos: [cigarro, cigarros, maço de cigarro]
+    itens:
+      - { codigo: "24022000", nome: "Cigarro" }
+  - termos: [roupa, roupas]
+    itens:
+      - { codigo: "61091000", nome: "Camiseta" }
+      - { codigo: "62034200", nome: "Calça masculina" }
+      - { codigo: "62046200", nome: "Calça feminina" }
+      - { codigo: "62044300", nome: "Vestido" }
+  - termos: [sapato, sapatos, calçado]
+    itens:
+      - { codigo: "64039990", nome: "Sapato de couro" }
+      - { codigo: "64041100", nome: "Tênis" }
+      - { codigo: "64029990", nome: "Sapato ou sandália sintética" }
+  - termos: [remédio, remédios, medicamento]
+    itens:
+      - { codigo: "30049099", nome: "Remédio" }
+  - termos: [celular, smartphone, iphone]
+    itens:
+      - { codigo: "85171300", nome: "Celular" }
+  - termos: [refrigerante, refri]
+    itens:
+      - { codigo: "22021000", nome: "Refrigerante" }
+  - termos: [aluguel]
+    itens:
+      - { codigo: "110021000", nome: "Aluguel de casa ou apartamento" }
+      - { codigo: "110022000", nome: "Aluguel de loja ou sala comercial" }
+      - { codigo: "111011100", nome: "Aluguel de carro" }
+  - termos: [aluguel de casa, aluguel de apartamento]
+    itens:
+      - { codigo: "110021000", nome: "Aluguel de casa ou apartamento" }
+  - termos: [aluguel de carro]
+    itens:
+      - { codigo: "111011100", nome: "Aluguel de carro" }
+  - termos: [advogado, advocacia]
+    itens:
+      - { codigo: "113012000", nome: "Serviço de advogado" }
+  - termos: [contador, contabilidade]
+    itens:
+      - { codigo: "113022100", nome: "Serviço de contador" }
+  - termos: [pedreiro, mão de obra de pedreiro]
+    itens:
+      - { codigo: "101056000", nome: "Serviço de pedreiro" }
+  - termos: [restaurante, almoço, jantar, refeição, almoço em restaurante]
+    itens:
+      - { codigo: "103011000", nome: "Refeição em restaurante" }
+  - termos: [lanche, lanchonete, fast food]
+    itens:
+      - { codigo: "103012200", nome: "Lanche em lanchonete" }
+  - termos: [hotel, pousada, hospedagem, diária de hotel]
+    itens:
+      - { codigo: "103031100", nome: "Diária de hotel ou pousada" }
+  - termos: [ônibus, passagem de ônibus]
+    itens:
+      - { codigo: "104011120", nome: "Ônibus da cidade" }
+      - { codigo: "104021190", nome: "Ônibus de viagem, entre cidades" }
+  - termos: [ônibus urbano]
+    itens:
+      - { codigo: "104011120", nome: "Ônibus da cidade" }
+  - termos: [metrô, passagem de metrô]
+    itens:
+      - { codigo: "104011620", nome: "Metrô" }
+  - termos: [passagem aérea, passagem de avião, avião, voo]
+    itens:
+      - { codigo: "104023100", nome: "Passagem de avião no Brasil" }
+  - termos: [academia, academia de ginástica]
+    itens:
+      - { codigo: "122051200", nome: "Academia ou aula de esporte" }
+
+# A regra de cada item, da mais comum para a menos comum. Mais de uma: a ficha pergunta a situação.
+regras:
+  - { codigos: ["1030110", "103012"], classificacoes: ["200047"] } # bares e restaurantes
+  - { codigos: ["103031", "103032", "103039"], classificacoes: ["200048"] } # hotelaria
+  # transporte público da cidade e da região metropolitana: isento (art. 157)
+  - { codigos: ["104011111", "104011119", "104011120", "104011610", "104011620"], classificacoes: ["400001"] }
+  # ônibus e trem entre cidades (art. 286)
+  - { codigos: ["104021110", "104021190", "104021200", "104021400"], classificacoes: ["200049"] }
+  - { codigos: ["104023100"], classificacoes: ["000001", "200050"] } # avião: regional paga menos
+  - { codigos: ["110021", "110022"], classificacoes: ["200027"] } # aluguel de imóvel
+  - { codigos: ["1010"], classificacoes: ["200046"] } # construção civil (arts. 252, V, e 261)
+  # advogado e contador (art. 127)
+  - { codigos: ["113011", "113012", "113019", "113022"], classificacoes: ["200052"] }
+  - { codigos: ["122051200"], classificacoes: ["200041"] } # educação desportiva (art. 141, I)
+  - { codigos: ["85171300"], classificacoes: ["000001", "200031"] } # celular comum x de acessibilidade
+  # remédio: o da farmácia (art. 133), o de alíquota zero (art. 146) e o de uso rural
+  - { codigos: ["3003", "3004"], classificacoes: ["200032", "200009", "200038"] }
+
+# O que o site ainda não sabe calcular: melhor dizer do que mostrar um número errado.
+semCalculo:
+  - codigos: ["27101251", "27101259", "27101921", "27111910", "22071010", "22071090", "22072011", "22072019"]
+    motivo: "Combustível e gás de cozinha pagam imposto por litro ou por quilo, numa regra própria que ainda não calculamos."

@@ -1,5 +1,5 @@
 /** Leitura da saída do motor para a tela. Só formatação e somas do core; nenhuma conta de imposto. */
-import { percentual, porcento, reais } from "@reforma/core/decimal";
+import { percentual, porcento, reais, somar } from "@reforma/core/decimal";
 import type { CalcularTributosOutput, Fundamentacao, PassoMemoria, ResultadoItem } from "@reforma/core/contratos";
 
 export type Resultado = CalcularTributosOutput;
@@ -40,8 +40,16 @@ export function tributos(item: ResultadoItem): LinhaTributo[] {
     }));
 }
 
+/** O valor da compra. O Imposto Seletivo entra na base da CBS e do IBS que o motor devolve; aqui ele sai. */
 export function base(item: ResultadoItem): string | undefined {
-  return passo(item, "base")?.valor;
+  const b = passo(item, "base")?.valor;
+  const seletivo = passo(item, "is")?.valor;
+  return b && seletivo ? somar([b, `-${seletivo}`]) : b;
+}
+
+/** O mesmo, para a compra inteira. */
+export function compra(r: Resultado): string {
+  return somar([r.totais.vBC, `-${r.totais.vIS}`]);
 }
 
 export function totalItem(item: ResultadoItem): string {
@@ -91,10 +99,10 @@ export function hojeISO(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Mesma data em 2027 (para o bloco "2027 (simulação)"). */
-export function em2027(iso: string): string {
+/** Mesma data em outro ano (para a linha "Como vai ficar"). */
+export function noAno(iso: string, ano: number): string {
   const [, m, d] = iso.split("-");
-  return `2027-${m}-${m === "02" && d === "29" ? "28" : d}`;
+  return `${ano}-${m}-${m === "02" && d === "29" ? "28" : d}`;
 }
 
 /** "R$ 1.200" / "1200,50" / "59.90" → 1200.5 */
@@ -110,7 +118,7 @@ export interface NotaSimulacao {
   referencia: string;
   /** "R$ 12,40": totais.vTributos. */
   tributos: string;
-  /** "R$ 130,00": totais.vBC. */
+  /** "R$ 130,00": o valor da compra, sem os tributos novos. */
   compra: string;
   /** "9,54%": totais.cargaSobreBase (quando o core calculou). */
   carga?: string;
@@ -138,7 +146,7 @@ export function notaDaSimulacao(r: Resultado): NotaSimulacao {
   return {
     referencia: `Nº ${r.idCalculo.slice(0, 8).toUpperCase()}`,
     tributos: reais(r.totais.vTributos),
-    compra: reais(r.totais.vBC),
+    compra: reais(compra(r)),
     ...(r.totais.cargaSobreBase ? { carga: porcento(r.totais.cargaSobreBase) } : {}),
     local: `${r.local.nome}/${r.local.uf}`,
     data: dataBR(r.data),
@@ -166,7 +174,11 @@ export function contextoProduto(hierarquia: string[] | undefined, descricao: str
  * "(Anexo VII)"). A descrição oficial completa continua aparecendo embaixo. Nenhum percentual aqui.
  */
 const SITUACAO: Record<string, string> = {
-  "000001": "Nenhuma das outras: regra geral",
+  "000001": "É o caso comum",
+  "200009": "É remédio para câncer, diabetes, coração, HIV, doença rara ou da Farmácia Popular",
+  "200031": "É feito para pessoa com deficiência",
+  "200032": "É remédio comum de farmácia",
+  "200050": "É voo regional (para o interior ou a Amazônia)",
   "200003": "É alimento da cesta básica",
   "200014": "É fruta, verdura ou ovo",
   "200034": "É outro alimento para consumo das pessoas",

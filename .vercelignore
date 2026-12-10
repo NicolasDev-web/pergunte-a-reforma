@@ -1,0 +1,20 @@
+# Só o que o deploy precisa sobe (a Vercel não lê o .gitignore).
+/*
+!apps
+!packages
+!engine
+!eval
+!data
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!tsconfig.json
+!vercel.json
+
+**/node_modules
+**/.next
+**/.env*
+**/*.tsbuildinfo
+eval/resultados
+engine/calculadora

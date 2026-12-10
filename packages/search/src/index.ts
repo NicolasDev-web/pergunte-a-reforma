@@ -6,11 +6,12 @@
  *  - nomes populares (sinonimos.yaml) ligados por prefixo de código
  *  - texto dos itens dos anexos da LC 214
  *  - agrupamento por subposição para os candidatos não serem 5 "irmãos" iguais
+ *  - itens do dia a dia (dia-a-dia.yaml): palavras com item certo, a regra de cada um e o que não se calcula
  * Embeddings entram como reordenação opcional quando a avaliação mostrar ganho (ADR-003).
  */
 import MiniSearch from "minisearch";
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 
@@ -41,6 +42,15 @@ export interface Candidato extends Produto {
   /** Classificação de CBS/IBS mais provável para uma venda comum ao consumidor. */
   classificacaoProvavel: ClassificacaoProduto;
   classificacaoAmbigua: boolean;
+  /** Nome de todo dia ("Carro 1.0"), quando o item veio da lista do dia a dia. */
+  apelido?: string;
+  /** Por que o site ainda não calcula este item. */
+  semCalculo?: string;
+}
+export interface DiaADia {
+  palavras: { termos: string[]; itens: { codigo: string; nome: string }[] }[];
+  regras: { codigos: string[]; classificacoes: string[] }[];
+  semCalculo: { codigos: string[]; motivo: string }[];
 }
 export interface RespostaBusca {
   consulta: string;
@@ -111,9 +121,28 @@ export class Busca {
   private index: MiniSearch<Doc>;
   private produtos: Produto[];
   private porGrupo = new Map<string, number>();
+  private porPalavra = new Map<string, { codigo: string; nome: string }[]>();
+  private regras: { codigos: string[]; classificacoes: ClassificacaoProduto[] }[];
+  private naoCalculados: DiaADia["semCalculo"];
 
-  constructor(produtos: Produto[], sinonimos: { codigos: string[]; termos: string[] }[]) {
+  constructor(
+    produtos: Produto[],
+    sinonimos: { codigos: string[]; termos: string[] }[],
+    diaADia: DiaADia = { palavras: [], regras: [], semCalculo: [] },
+    oficiais: Omit<ClassificacaoProduto, "contexto">[] = [],
+  ) {
     this.produtos = produtos;
+    for (const p of diaADia.palavras) for (const t of p.termos) this.porPalavra.set(tokens(t).join(" "), p.itens);
+    this.regras = diaADia.regras.map((r) => ({
+      codigos: r.codigos,
+      classificacoes: r.classificacoes.map((cClassTrib) => {
+        if (cClassTrib === TRIBUTACAO_INTEGRAL.cClassTrib) return TRIBUTACAO_INTEGRAL;
+        const o = oficiais.find((x) => x.cClassTrib === cClassTrib);
+        if (!o) throw new Error(`dia-a-dia.yaml: cClassTrib ${cClassTrib} não existe na tabela oficial`);
+        return { cClassTrib, cst: o.cst, descricao: o.descricao, contexto: "geral" };
+      }),
+    }));
+    this.naoCalculados = diaADia.semCalculo;
     this.index = new MiniSearch<Doc>({
       fields: ["popular", "descricao", "perto", "longe", "anexo"],
       tokenize: (t) => tokens(t, { stop: false }),
@@ -145,9 +174,20 @@ export class Busca {
   }
 
   static carregar(dir = join(RAIZ, "data"), arquivoSinonimos = join(RAIZ, "packages/search/sinonimos.yaml")): Busca {
-    const produtos = JSON.parse(readFileSync(/*turbopackIgnore: true*/ join(dir, "produtos.json"), "utf8")) as Produto[];
-    const sinonimos = YAML.parse(readFileSync(/*turbopackIgnore: true*/ arquivoSinonimos, "utf8"));
-    return new Busca(produtos, sinonimos);
+    const ler = (arquivo: string) => readFileSync(/*turbopackIgnore: true*/ arquivo, "utf8");
+    const produtos = JSON.parse(ler(join(dir, "produtos.json"))) as Produto[];
+    const oficiais = JSON.parse(ler(join(dir, "classificacoes.json"))) as (ClassificacaoProduto & { tributo: string })[];
+    return new Busca(
+      produtos,
+      YAML.parse(ler(arquivoSinonimos)),
+      YAML.parse(ler(join(dirname(arquivoSinonimos), "dia-a-dia.yaml"))) as DiaADia,
+      oficiais.filter((c) => c.tributo !== "IS"),
+    );
+  }
+
+  /** Por que o site não calcula este código (ou nada, se calcula). */
+  semCalculo(codigo: string): string | undefined {
+    return this.naoCalculados.find((s) => s.codigos.includes(codigo))?.motivo;
   }
 
   /**
@@ -160,14 +200,14 @@ export class Busca {
     const variantes = [texto, ...(opcoes.termos ?? [])].filter((t) => t.trim());
     if (variantes.length === 1) {
       const ranking = this.rankingLexico(texto, tipo);
-      return this.montar(texto, ranking, opcoes.limite ?? 5, (c1, c2) => {
+      return this.montar(texto, tipo, ranking, opcoes.limite ?? 5, (c1, c2) => {
         const razao = c2 ? c1.score / c2.score : Infinity;
         return razao >= 1.5 ? "alto" : razao >= 1.15 ? "medio" : "baixo";
       });
     }
     const rankings = variantes.map((v) => this.rankingLexico(v, tipo).slice(0, 200));
     const ranking = rrf(rankings);
-    return this.montar(texto, ranking, opcoes.limite ?? 5, (c1) => {
+    return this.montar(texto, tipo, ranking, opcoes.limite ?? 5, (c1) => {
       const id = this.idPorCodigo.get(c1.codigo);
       const concordam = rankings.filter((r) => r[0]?.id === id).length;
       return concordam >= 2 ? "alto" : concordam === 1 ? "medio" : "baixo";
@@ -184,7 +224,7 @@ export class Busca {
     const primeiroLex = lex[0]?.id,
       primeiroVet = vet[0]?.id;
     const ranking = rrf([lex, vet]);
-    return this.montar(texto, ranking, opcoes.limite ?? 5, (c1) => {
+    return this.montar(texto, tipo, ranking, opcoes.limite ?? 5, (c1) => {
       const id = this.idPorCodigo.get(c1.codigo);
       // alto: as duas buscas concordam no 1º lugar; médio: uma delas; baixo: nenhuma
       if (id === primeiroLex && id === primeiroVet) return "alto";
@@ -233,8 +273,26 @@ export class Busca {
     return out.sort((a, b) => b.score - a.score).slice(0, n);
   }
 
+  private candidato(p: Produto, score: number, apelido?: string): Candidato {
+    const regra = this.regras.find((r) => r.codigos.some((c) => p.codigo.startsWith(c)));
+    const classificacoes = regra?.classificacoes ?? p.classificacoes;
+    const gerais = classificacoes.filter((c) => c.contexto === "geral");
+    const semCalculo = this.semCalculo(p.codigo);
+    return {
+      ...p,
+      classificacoes,
+      score: Number(score.toFixed(3)),
+      irmaos: (this.porGrupo.get(grupo(p)) ?? 1) - 1,
+      classificacaoProvavel: gerais[0] ?? TRIBUTACAO_INTEGRAL,
+      classificacaoAmbigua: !semCalculo && gerais.length > 1,
+      ...(apelido ? { apelido } : {}),
+      ...(semCalculo ? { semCalculo } : {}),
+    };
+  }
+
   private montar(
     texto: string,
+    tipo: Tipo,
     ranking: { id: number; score: number }[],
     limite: number,
     confianca: (c1: Candidato, c2?: Candidato) => RespostaBusca["nivelConfianca"],
@@ -247,24 +305,25 @@ export class Busca {
       if (!melhores.has(g)) melhores.set(g, { p, score: r.score });
       if (melhores.size >= limite * 3) break;
     }
-    const ordenados = [...melhores.values()].slice(0, limite);
-    const candidatos: Candidato[] = ordenados.map(({ p, score }) => {
-      const gerais = p.classificacoes.filter((c) => c.contexto === "geral");
-      return {
-        ...p,
-        score: Number(score.toFixed(3)),
-        irmaos: (this.porGrupo.get(grupo(p)) ?? 1) - 1,
-        classificacaoProvavel: gerais[0] ?? TRIBUTACAO_INTEGRAL,
-        classificacaoAmbigua: gerais.length > 1,
-      };
+    // palavra com item certo: só os itens da lista, na ordem dela
+    const certos = (this.porPalavra.get(tokens(texto).join(" ")) ?? []).flatMap(({ codigo, nome }, i) => {
+      const id = this.idPorCodigo.get(codigo);
+      const p = id === undefined ? undefined : this.produtos[id]!;
+      return p && this.aceitaTipo(p, tipo) ? [this.candidato(p, 100 - i, nome)] : [];
     });
+    const candidatos = certos.length
+      ? certos.slice(0, limite)
+      : [...melhores.values()].slice(0, limite).map(({ p, score }) => this.candidato(p, score));
 
     const [c1, c2] = candidatos;
     let nivelConfianca: RespostaBusca["nivelConfianca"] = "baixo";
     let ambiguo = !c1;
     let perguntaSugerida: string | undefined;
-    if (c1) {
-      nivelConfianca = confianca(c1, c2);
+    if (certos.length > 1) {
+      ambiguo = true;
+      perguntaSugerida = `Qual destes: ${candidatos.map((c) => c.apelido).join(", ")}?`;
+    } else if (c1) {
+      nivelConfianca = certos.length ? "alto" : confianca(c1, c2);
       const outraPosicao = c2 && c2.codigo.slice(0, 4) !== c1.codigo.slice(0, 4);
       if (nivelConfianca === "baixo" && outraPosicao) {
         ambiguo = true;

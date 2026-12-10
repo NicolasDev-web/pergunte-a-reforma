@@ -1,9 +1,9 @@
 "use client";
 /** Os campos da ficha, reaproveitados na linha de respostas do resultado. */
 import { useEffect, useId, useState, type Ref } from "react";
-import type { MunicipioResolvido } from "@reforma/core/contratos";
+import { detalheDoSeletivo, type Combustivel, type MunicipioResolvido } from "@reforma/core/contratos";
 import { rotuloSituacao } from "./formatar";
-import type { Candidato } from "./fluxo";
+import { CARRO_ELETRICO, type Candidato, type Extras } from "./fluxo";
 
 export type Classe = Candidato["classificacaoProvavel"];
 
@@ -45,6 +45,95 @@ export function CampoValor(props: {
       />
       <Erro id={`${id}-erro`}>{props.erro}</Erro>
     </div>
+  );
+}
+
+const COMBUSTIVEL: [Combustivel, string][] = [
+  ["flex", "Flex"],
+  ["gasolina", "Só gasolina"],
+  ["etanol", "Só etanol"],
+  ["eletrico", "Elétrico"],
+  ["hibrido-flex", "Híbrido flex"],
+  ["hibrido-gasolina", "Híbrido a gasolina"],
+  ["diesel", "Diesel"],
+];
+/** Faixas da MP 1.399 (em kW) ditas em cv; o valor é um número dentro da faixa. */
+const POTENCIA: [string, string][] = [
+  ["70", "Até 74 cv"],
+  ["85", "75 a 89 cv"],
+  ["95", "90 a 97 cv"],
+  ["110", "98 a 115 cv"],
+  ["130", "116 a 142 cv"],
+  ["160", "143 a 179 cv"],
+  ["200", "180 a 224 cv"],
+  ["250", "225 a 271 cv"],
+  ["300", "272 a 326 cv"],
+  ["360", "327 a 394 cv"],
+  ["450", "395 cv ou mais"],
+];
+
+/** Carro: combustível e potência. Cigarro: quantos maços. Nos outros itens não aparece nada. */
+export function CamposSeletivo(props: { codigo: string; extras: Extras; onChange: (e: Extras) => void; erro?: string }) {
+  const id = useId();
+  const tipo = detalheDoSeletivo(props.codigo);
+  const { extras } = props;
+  const invalido = props.erro ? { "aria-invalid": true, "aria-describedby": `${id}-erro` } : {};
+
+  if (tipo === "cigarro")
+    return (
+      <div className="campo">
+        <label htmlFor={`${id}-macos`}>Quantos maços?</label>
+        <input
+          id={`${id}-macos`}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="Ex.: 1"
+          value={extras.macos ?? ""}
+          {...invalido}
+          onChange={(e) => props.onChange({ ...extras, macos: e.target.value.replace(/\D/g, "") })}
+        />
+        <Erro id={`${id}-erro`}>{props.erro}</Erro>
+      </div>
+    );
+  if (tipo !== "carro") return null;
+
+  return (
+    <>
+      {props.codigo !== CARRO_ELETRICO && (
+        <div className="campo">
+          <label htmlFor={`${id}-combustivel`}>Qual o combustível?</label>
+          <select
+            id={`${id}-combustivel`}
+            value={extras.combustivel ?? ""}
+            {...invalido}
+            onChange={(e) => props.onChange({ ...extras, combustivel: (e.target.value || undefined) as Combustivel })}
+          >
+            <option value="">Escolha</option>
+            {COMBUSTIVEL.map(([v, nome]) => (
+              <option key={v} value={v}>
+                {nome}
+              </option>
+            ))}
+          </select>
+          <Erro id={`${id}-erro`}>{props.erro}</Erro>
+        </div>
+      )}
+      <div className="campo">
+        <label htmlFor={`${id}-potencia`}>Potência do motor</label>
+        <select
+          id={`${id}-potencia`}
+          value={extras.potencia ?? ""}
+          onChange={(e) => props.onChange({ ...extras, potencia: e.target.value })}
+        >
+          <option value="">Não sei</option>
+          {POTENCIA.map(([v, nome]) => (
+            <option key={v} value={v}>
+              {nome}
+            </option>
+          ))}
+        </select>
+      </div>
+    </>
   );
 }
 
@@ -188,7 +277,7 @@ export function CampoData(props: {
       />
       {futuro && (
         <span id={`${id}-ajuda`} className="campo-ajuda">
-          De 2027 em diante é uma simulação, com alíquotas de exemplo da Receita.
+          De 2027 em diante é uma simulação: as alíquotas ainda não são definitivas.
         </span>
       )}
       <Erro id={`${id}-erro`}>{props.erro}</Erro>

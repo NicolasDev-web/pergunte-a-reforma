@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from "react";
 import { AVISO_SIMULACAO } from "@reforma/core/contratos";
 import { Envelope } from "../arte/Spots";
 import { IconeCompartilhar } from "../Icones";
-import { base, citacao, reais, totalItem, type Resultado } from "./formatar";
+import { base, citacao, compra as valorDaCompra, reais, totalItem, type Resultado } from "./formatar";
 import { rotuloAno } from "./fluxo";
 import { baixarNota } from "./nota";
 
@@ -13,10 +13,11 @@ export function textoParaCompartilhar(r: Resultado): string {
   const um = r.itens.length === 1;
   const quando = `${r.local.nome}/${r.local.uf}, ${rotuloAno(r.data, r.cenario.oficial)}`;
   const valor = um ? totalItem(it) : r.totais.vTributos;
-  const compra = um ? (base(it) ?? r.totais.vBC) : r.totais.vBC;
+  const compra = um ? (base(it) ?? valorDaCompra(r)) : valorDaCompra(r);
+  const quais = Number(r.totais.vIS) > 0 ? "CBS, IBS e Imposto Seletivo" : "CBS e IBS";
   const nome = um ? it.rotulo : `Compra com ${r.itens.length} itens`;
   const lei = um ? citacao(it.fundamentacao) : "LC 214/2025";
-  return `${nome}: ${reais(valor)} de CBS e IBS numa compra de ${reais(compra)} (${quando}). ${lei ? `${lei}. ` : ""}${AVISO_SIMULACAO}`;
+  return `${nome}: ${reais(valor)} de ${quais} numa compra de ${reais(compra)} (${quando}). ${lei ? `${lei}. ` : ""}${AVISO_SIMULACAO}`;
 }
 
 export function Compartilhar({ r }: { r: Resultado }) {

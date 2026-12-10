@@ -496,6 +496,11 @@ body:has(.cena-inicio, .resposta-cena, .topo-entenda) .cab .marca:focus-visible 
 .cena-maquina {
   position: relative;
 }
+/* Com a lista da busca aberta, ela passa por cima do desenho. */
+.cena-texto:has(.sugestoes:not([hidden])) {
+  position: relative;
+  z-index: 4;
+}
 .cena-maquina-svg {
   position: absolute;
   inset: 0;
@@ -609,11 +614,15 @@ body:has(.cena-inicio, .resposta-cena, .topo-entenda) .cab .marca:focus-visible 
   padding: 10px 0;
   background: transparent;
 }
+.busca-campo {
+  position: relative;
+}
 .sugestoes {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
+  scroll-margin-bottom: 12px;
   background: var(--cartao);
   border: var(--borda);
   border-radius: var(--raio);
@@ -647,6 +656,9 @@ body:has(.cena-inicio, .resposta-cena, .topo-entenda) .cab .marca:focus-visible 
 .sugestao[aria-selected="true"],
 .sugestao:hover {
   background: var(--kraft);
+}
+.sugestao-exemplo {
+  min-height: 42px;
 }
 .sugestao small {
   flex: none;
@@ -1586,22 +1598,22 @@ body:has(.cena-inicio, .resposta-cena, .topo-entenda) .cab .marca:focus-visible 
   margin: 0 calc(var(--lado) * -1);
   background: radial-gradient(circle, var(--tinta) 1.7px, transparent 2.1px) 0 0 / 11px 6px repeat-x;
 }
-/* 2027 é simulação: outro pedaço de papel, kraft e tracejado, preso com fita. */
-.bloco-2027 {
+/* O futuro é simulação: outro pedaço de papel, kraft e tracejado, preso com fita. */
+.bloco-futuro {
   position: relative;
-  width: 82%;
+  width: 88%;
   align-self: center;
   margin-top: 26px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 30px 30px 24px;
+  gap: 12px;
+  padding: 30px 28px 22px;
   border: 3px dashed var(--tinta);
   background: url("/grao-papel.png") var(--kraft);
   box-shadow: 9px 10px 0 var(--tinta);
-  rotate: -0.9deg;
+  rotate: -0.6deg;
 }
-.bloco-2027::before {
+.bloco-futuro::before {
   content: "";
   position: absolute;
   top: -15px;
@@ -1613,28 +1625,92 @@ body:has(.cena-inicio, .resposta-cena, .topo-entenda) .cab .marca:focus-visible 
   background: var(--sol);
   border: 2px solid var(--tinta);
 }
-.bloco-2027 h3 {
+.bloco-futuro h3 {
   font-family: var(--fonte-mono);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.bloco-valor {
-  container-type: inline-size;
-  line-height: 1.35;
+/* Um cartão por imposto: faixa na cor dele, o que substitui e quanto dá em cada ano. */
+.cartao-imposto {
+  background: var(--cartao);
+  border: 2px dashed var(--tinta);
 }
-.bloco-valor strong {
-  display: block;
+.cartao-imposto h4 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 2px solid var(--tinta);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cartao);
+  background: var(--cbs);
+}
+.cartao-imposto h4 strong {
+  font-family: var(--fonte-mono);
+  font-size: 22px;
+}
+.imposto-ibs h4 {
+  background: var(--ibs-uf);
+  border-bottom: 6px solid var(--ibs-mun);
+}
+.imposto-is h4 {
+  background: var(--is);
+}
+.cartao-imposto p {
+  margin: 0;
+  padding: 10px 14px 2px;
+  font-size: 15px;
+}
+.cartao-imposto dl,
+.total-impostos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+.cartao-imposto dl > div,
+.total-impostos > div {
+  padding: 8px 14px 12px;
+}
+.cartao-imposto dl > div + div,
+.total-impostos > div + div {
+  border-left: 2px dotted var(--tinta);
+}
+.cartao-imposto dt,
+.total-impostos dt {
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+.cartao-imposto dd,
+.total-impostos dd {
+  margin: 0;
   font-family: var(--serif);
-  font-size: min(clamp(42px, 5vw, 54px), calc(190cqi / var(--n, 8)));
-  white-space: nowrap;
-  line-height: 1.05;
+  font-size: clamp(23px, 4.5vw, 30px);
   font-weight: 600;
-  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.total-impostos {
+  border-top: 3px solid var(--tinta);
+  border-bottom: 3px solid var(--tinta);
+}
+.total-impostos > div {
+  padding-top: 10px;
+}
+.total-impostos dt {
+  font-weight: 700;
+  color: var(--tinta);
+}
+.ano-total {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .bloco-nota {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--tinta-2);
 }
 .selo {
@@ -2546,9 +2622,14 @@ body:has(.cena-conectar) .cab .marca:focus-visible {
     gap: 18px;
     box-shadow: 7px 0 0 var(--tinta);
   }
-  .bloco-2027 {
-    width: calc(100% - 28px);
-    padding: 28px 18px 20px;
+  .bloco-futuro {
+    width: calc(100% - 20px);
+    padding: 28px 12px 20px;
+  }
+  .cartao-imposto dl > div,
+  .total-impostos > div {
+    padding-left: 10px;
+    padding-right: 10px;
   }
   .ficha {
     padding: 18px 16px;

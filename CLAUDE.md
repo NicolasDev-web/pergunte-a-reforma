@@ -53,18 +53,37 @@ pnpm workspaces · TypeScript estrito · zod · SDK MCP + MCP Apps · Next.js + 
 - `pnpm --filter @reforma/eval gabarito` (lê os testes Java oficiais) · `RTC_ENGINE_URL=... pnpm --filter @reforma/eval oficiais`
 - Workflows: `ci` (sempre; job `integracao` roda os casos oficiais com o motor real e comenta na #12), `motor` (engine/**, comenta na #2 e publica a release), `busca` (embeddings + avaliação, comenta na #5), `deploy-motor` (manual), `dados` (publica os JSONs do ETL na release `dados-<tag>`, usada pelo `local.mjs`)
 
+## Produção (Vercel, no ar desde 10/12/2026)
+
+- https://pergunte-a-reforma.vercel.app · publicar: `npx vercel@latest deploy --prod` na raiz (envio pela CLI; o GitHub não está conectado).
+- `vercel.json`: dois serviços no mesmo projeto. `web` (público) e `motor` (contêiner de `engine/Dockerfile`, privado; o site o acha por `RTC_MOTOR_URL`). Variável do projeto: `PORT=8080`.
+- `.vercelignore` é uma lista do que **pode** subir (a Vercel não lê o `.gitignore`; `data/*.json` precisa ir).
+- Plano Hobby: o motor dorme sem uso e leva uns 8 s para acordar; uso não comercial.
+- `/mcp` responde 404 enquanto `MCP_VISIVEL` for `false`.
+
 ## Comportamento do motor que o core trata
 
-- Antes de 2027 o motor recusa `aliquotasNominais` (REG-036); a partir de 2027 exige (REG-037). `packages/core/src/cenarios.ts` decide.
+- Antes de 2027 o motor recusa `aliquotasNominais` (REG-036); a partir de 2027 exige (REG-037). `packages/core/src/cenarios.ts` decide, e cada cenário cita a fonte:
+  - `cbs-2027-senado` (usado de 2027 a 2032): CBS 10,4% + IBS 0,1%; aprovada pelo Senado em 09/12/2026, falta promulgar (conferir o número da resolução quando sair);
+  - `estimativa-2033`: 26,5% no total (nota da Fazenda de 07/2024); a divisão do IBS entre estado e município é suposição.
 - `POST /observabilidade/regime-geral`: erro de item vem com HTTP 200 em `objetos[].erros`; erro da operação inteira (município/UF) vem 422 com `errors[]`.
 - Valores chegam como string com 2 casas; `decimal.ts` soma com BigInt (nada de float).
-- Em 2026 o Imposto Seletivo não é calculado; em 2027+ itens com IS exigem o grupo `impostoSeletivo` (REG-013), fora do MVP.
+- Em 2026 o Imposto Seletivo não é calculado; em 2027+ itens com IS exigem o grupo `impostoSeletivo` (REG-013) e a alíquota em `aliquotasNominais.impostoSeletivo`: a base do motor não a tem. `baseCalculo` do item + IS = base da CBS/IBS.
 - Testes oficiais com `@Disabled` são ignorados no gabarito.
 
 ## Site (apps/web)
 
 - Next 16 + React 19 + AI SDK 7. `@reforma/core/decimal` e `@reforma/core/contratos` são as únicas entradas do core usadas no navegador.
 - Cálculo sem IA: `/api/busca`, `/api/municipios`, `/api/calcular`. Chat: `/api/chat` (chave no cabeçalho `x-chave-ia`, nunca registrada). MCP: `/mcp` e `/saude` reaproveitam `apps/mcp/src/responder.ts`.
+- Itens do dia a dia: `packages/search/dia-a-dia.yaml` (a tabela oficial não liga restaurante, hotel, ônibus, aluguel etc. a código nenhum).
+  - `palavras`: termo exato → item(ns) com nome simples; vários → "Qual destes?".
+  - `regras`: cClassTrib por prefixo de código, o mais comum primeiro; mais de um → a ficha pergunta (rótulo em `formatar.ts` › `SITUACAO`).
+  - `semCalculo`: combustíveis (regime monofásico); a ficha avisa e o core recusa.
+  - Antes de acrescentar um par item + regra, conferir no motor; testes em `packages/core/test/dia-a-dia.test.ts`.
+- Imposto Seletivo (`packages/core/src/seletivo.ts`): alíquotas da MP 1.399/2026 (em votação; só fixa 2027, repetidas depois) informadas ao motor; começa em 02/02/2027.
+  - Carro pergunta combustível e potência (escolha do usuário, 10/12/2026); cigarro pergunta os maços.
+  - O motor soma o IS à base da CBS/IBS: na tela, o valor da compra é `base()`/`compra()` (formatar.ts).
+  - Sem alíquota ainda: caminhão/picape, barco, avião e minérios (dão REG-013). Conferir quando a MP virar lei.
 - Cálculos rápidos entram na conversa como parte `data-calculo` (com um texto oculto para a IA ter contexto).
 - Visual: "Risografia editorial" (ADR-009): papel recortado + risografia na interface e na arte.
   - Papel #F4EFE6 com grão (ladrilho `public/grao-papel.png`); cartões #FBF8F1 com borda de tinta 2 px e sombra deslocada sem desfoque; cantos retos, nada de pílula nem branco puro.
@@ -81,11 +100,12 @@ pnpm workspaces · TypeScript estrito · zod · SDK MCP + MCP Apps · Next.js + 
   - Cena = mecanismo com objetos; sem pessoas, logos, brasão ou valores de imposto.
   - Renderizar e olhar em 1:1, 4:3 e 16:10 antes de integrar; id de filtro fixo por cena.
 - Home (`Inicio.tsx` + `arte/CenaInicio.tsx`, `arte/Papel.tsx`): cena sangrada (céu, sol, funil, bobina); título e busca sobre papel; a bobina vira o cupom dos exemplos. Interações só com transform no CSS.
-- Menu: Calcular · Entenda a reforma (`/entenda`) · Usar no seu chat (`/conectar`). `/o-que-muda`, `/como-funciona` e `/?livro=id` redirecionam.
+- Menu: Calcular · Entenda a reforma (`/entenda`). `/o-que-muda`, `/como-funciona` e `/?livro=id` redirecionam.
+- MCP escondido (pedido do usuário, 10/12/2026, vai ser repensado): `MCP_VISIVEL` em `src/componentes/recursos.ts` tira o menu, a página `/conectar` (redireciona) e o botão de pergunta livre sem IA configurada. A rota `/mcp` continua no código.
 - Estante (`src/componentes/estante/`): é a página `/entenda` (leitura corrida; "Ler como livro" abre o livro). Conteúdo único em `livros.tsx`; `papel.ts` tem a geometria testada.
   - Livros com dados: `src/lib/livros.ts` (artigos procurados pelo número; a 1ª fundamentação às vezes é de outro assunto).
 - Fluxo (`src/componentes/calcular/`): decisões e frases em `fluxo.ts` (testado); `preferencias.ts` lembra cidade e modo contador; "Baixar a nota" (`nota.ts`) usa `notaDaSimulacao()` (formatar.ts).
-- Resultado: frase sobre 2026 (teste) + bloco tracejado de 2027 (simulação); só a CBS substitui PIS/Cofins, ICMS/ISS saem de 2029 a 2032.
+- Resultado: frase sobre 2026 (teste) + bloco tracejado "Como vai ficar" (um cartão por imposto novo, com o que substitui e o valor em 2027 e 2033; IBS junto; os antigos sem valor; com o aviso de que não quer dizer preço maior); só a CBS substitui PIS/Cofins, ICMS/ISS saem de 2029 a 2032.
 - `useDialogo` (src/componentes/dialogo.ts): foco preso, Esc e retorno do foco, para todo modal.
 
 ## Achados nos dados oficiais

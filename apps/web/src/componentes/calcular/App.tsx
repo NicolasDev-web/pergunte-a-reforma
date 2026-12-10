@@ -7,14 +7,15 @@ import { IconeCheck, IconeChevron, IconeInfo, IconeSeta } from "../Icones";
 import { FundoInicio, MaquinaInicio } from "../arte/CenaInicio";
 import { CalendarioAnos, MaquinaDeSomar, TomadaSolta } from "../arte/Spots";
 import { EVENTO_INICIO } from "../Cabecalho";
+import { MCP_VISIVEL } from "../recursos";
 import { Rodape } from "../Rodape";
 import { ModalConfigIA, type ConfigIA } from "./ConfigIA";
 import { comData, type Pedido } from "./Ficha";
-import { dataBR, em2027, hojeISO, reais, totalItem, type Resultado } from "./formatar";
+import { compra, dataBR, hojeISO, noAno, reais, totalItem, type Resultado } from "./formatar";
 import { ERRO, eTeste2026, mensagemErroCalculo, rotuloAno } from "./fluxo";
 import { EXEMPLOS, Inicio, type CenaInicio } from "./Inicio";
 import { lerCidadeSalva, lerModoContador, salvarModoContador } from "./preferencias";
-import { CartaoResultado, type Variante } from "./Resultado";
+import { CartaoResultado, type Futuro } from "./Resultado";
 
 interface Verificacao {
   ok: boolean;
@@ -39,7 +40,7 @@ function resumoParaContexto(r: Resultado): string {
 
 function falaDe(r: Resultado): string {
   const nomes = r.itens.map((it) => it.rotulo).join(", ");
-  return `Quanto de imposto tem em ${nomes}, numa compra de ${reais(r.totais.vBC)} em ${r.local.nome}/${r.local.uf}?`;
+  return `Quanto de imposto tem em ${nomes}, numa compra de ${reais(compra(r))} em ${r.local.nome}/${r.local.uf}?`;
 }
 
 type RespostaCalculo = { ok: true; r: Resultado } | { ok: false; mensagem: string };
@@ -94,7 +95,7 @@ export function App({ cena }: { cena?: CenaInicio }) {
   const [ocupado, setOcupado] = useState(false);
   const [perguntando, setPerguntando] = useState(false);
   const [contador, setContador] = useState(false);
-  const [variantes, setVariantes] = useState<Record<string, Variante>>({});
+  const [variantes, setVariantes] = useState<Record<string, Futuro>>({});
   /** O único aviso falado pelo leitor de tela sobre o andamento. */
   const [anuncio, setAnuncio] = useState("");
   /** Qual resultado deve receber o foco. */
@@ -178,23 +179,25 @@ export function App({ cena }: { cena?: CenaInicio }) {
     [messages],
   );
 
-  // Todo resultado de 2026 ganha, sozinho, o mesmo cálculo em 2027 (simulação com o exemplo da Receita).
+  // Todo resultado de 2026 ganha, sozinho, o mesmo cálculo em 2027 e em 2033 (simulações).
   const pedidas = useRef(new Set<string>());
   useEffect(() => {
     for (const c of calculos) {
       const chave = c.r.idCalculo;
       if (!c.pedido || !eTeste2026(c.r) || pedidas.current.has(chave)) continue;
       pedidas.current.add(chave);
-      setVariantes((v) => ({ ...v, [chave]: "carregando" }));
-      const entrada = comData(
-        { ...c.pedido.entrada, local: { municipio: c.r.local.codigo }, cenario: "exemplo-receita-2027" },
-        em2027(c.r.data.slice(0, 10)),
-      );
-      void pedirCalculo(entrada).then((res) => {
-        // Se falhou, deixa tentar de novo num próximo cálculo igual.
-        if (!res.ok) pedidas.current.delete(chave);
-        setVariantes((v) => ({ ...v, [chave]: res.ok ? res.r : "erro" }));
-      });
+      setVariantes((v) => ({ ...v, [chave]: { 2027: "carregando", 2033: "carregando" } }));
+      for (const ano of [2027, 2033] as const) {
+        const entrada = comData(
+          { ...c.pedido.entrada, local: { municipio: c.r.local.codigo }, cenario: undefined },
+          noAno(c.r.data.slice(0, 10), ano),
+        );
+        void pedirCalculo(entrada).then((res) => {
+          // Se falhou, deixa tentar de novo num próximo cálculo igual.
+          if (!res.ok) pedidas.current.delete(chave);
+          setVariantes((v) => ({ ...v, [chave]: { ...v[chave], [ano]: res.ok ? res.r : "erro" } }));
+        });
+      }
     }
   }, [calculos]);
 
@@ -368,7 +371,7 @@ export function App({ cena }: { cena?: CenaInicio }) {
                             key={`${m.id}:${k}`}
                             r={r}
                             pedido={pedido}
-                            depois={variantes[r.idCalculo]}
+                            futuro={variantes[r.idCalculo]}
                             contador={contador}
                             onContador={trocarContador}
                             ocupado={ocupado}
@@ -396,7 +399,7 @@ export function App({ cena }: { cena?: CenaInicio }) {
                     <Compositor ocupado={ocupadoChat || ocupado} ia={ia} onEnviar={perguntar} onConfig={() => setModal({})} />
                   )}
                   <div className="depois-resultado">
-                    {!(iaDisponivel && perguntando) && (
+                    {!(iaDisponivel && perguntando) && (iaDisponivel || MCP_VISIVEL) && (
                       <button type="button" className="btn" onClick={() => (iaDisponivel ? setPerguntando(true) : setModal({}))}>
                         {iaDisponivel ? "Tirar uma dúvida sobre este resultado" : "Usar no seu chat (Claude, ChatGPT, Gemini)"}
                       </button>

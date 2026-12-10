@@ -16,9 +16,22 @@ test("2026 usa sempre o cenário oficial e ignora alíquotas informadas", () => 
 
 test("2027+ sem cenário pede para perguntar", () => {
   const r = resolverCenario("2027-01-01");
-  assert.ok(!r.ok && r.opcoes.length === 1);
-  const e = resolverCenario("2027-01-01", "exemplo-receita-2027");
-  assert.ok(e.ok && !e.cenario.oficial && e.cenario.aliquotasNominais);
+  assert.ok(!r.ok && r.opcoes.length === 3);
+  for (const o of r.opcoes) {
+    const e = resolverCenario("2027-01-01", o.nome as "cbs-2027-senado");
+    assert.ok(e.ok && e.cenario.nome === o.nome && !e.cenario.oficial && e.cenario.aliquotasNominais);
+  }
+});
+
+test("as alíquotas prontas somam o que a descrição promete", () => {
+  const soma = (data: string, nome: "cbs-2027-senado" | "estimativa-2033") => {
+    const r = resolverCenario(data, nome);
+    assert.ok(r.ok && r.cenario.aliquotasNominais);
+    const a = r.cenario.aliquotasNominais;
+    return Math.round((a.cbs + a.ibsEstadual + a.ibsMunicipal) * 100) / 100;
+  };
+  assert.equal(soma("2027-06-15", "cbs-2027-senado"), 10.5);
+  assert.equal(soma("2033-06-15", "estimativa-2033"), 26.5);
 });
 
 test("antes de 2026 não há o que simular", () => {
