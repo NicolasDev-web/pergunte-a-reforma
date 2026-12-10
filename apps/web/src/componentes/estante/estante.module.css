@@ -100,52 +100,7 @@
   padding: 8px 0;
 }
 
-/* ───────── Capítulos em leitura corrida ───────── */
-.capitulo {
-  scroll-margin-top: 70px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 66ch) minmax(0, 1fr);
-}
-.capituloCab {
-  position: relative;
-  grid-column: 1 / -1;
-  margin-top: 40px;
-  padding: 30px 24px 26px;
-  border-block: 3px solid var(--tinta);
-}
-.capitulo:first-of-type .capituloCab {
-  margin-top: 0;
-  border-top: none;
-}
-.capituloCabDentro {
-  max-width: 66ch;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  font-family: var(--serif);
-  font-size: 19px;
-}
-.capituloCab h2 {
-  font-size: clamp(30px, 4.4vw, 46px);
-  line-height: 1.08;
-}
-.capituloCab button:focus-visible {
-  outline-color: currentColor;
-}
-.leitura {
-  grid-column: 2;
-  min-width: 0;
-  padding: 32px 0 8px;
-  font-family: var(--serif);
-  font-size: 19px;
-  line-height: 1.65;
-}
 @media (max-width: 900px) {
-  .capitulo {
-    grid-template-columns: 16px minmax(0, 1fr) 16px;
-  }
   .topoGrade {
     grid-template-columns: minmax(0, 1fr);
     padding: 26px 16px 41px;

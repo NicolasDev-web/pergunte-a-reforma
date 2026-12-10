@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     "Pergunte em português. A conta é feita pela calculadora oficial da Receita Federal (CBS, IBS e Imposto Seletivo), com a lei citada.",
 };
 
-export const viewport: Viewport = { themeColor: "#252f3e" };
+export const viewport: Viewport = { themeColor: "#2b4bb4" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useState } from "react";
 import { AVISO_SIMULACAO } from "@reforma/core/contratos";
+import { Envelope } from "../arte/Spots";
 import { IconeCompartilhar } from "../Icones";
 import { base, citacao, reais, totalItem, type Resultado } from "./formatar";
 import { rotuloAno } from "./fluxo";
@@ -24,10 +25,13 @@ export function Compartilhar({ r }: { r: Resultado }) {
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState("");
   const [podeEnviar, setPodeEnviar] = useState(false);
+  /** A nota já foi baixada: ela entra no envelope (só transform, no CSS). */
+  const [baixada, setBaixada] = useState(false);
   useEffect(() => setPodeEnviar(typeof navigator.share === "function"), []);
   useEffect(() => {
     setAviso("");
     setManual("");
+    setBaixada(false);
   }, [r.idCalculo]);
 
   const texto = () => `${textoParaCompartilhar(r)} ${location.origin}`;
@@ -56,12 +60,15 @@ export function Compartilhar({ r }: { r: Resultado }) {
           className="chip"
           onClick={() =>
             baixarNota(r).then(
-              () => setAviso("Nota baixada."),
+              () => {
+                setAviso("Nota baixada.");
+                setBaixada(true);
+              },
               () => setAviso("Não deu para gerar a nota."),
             )
           }
         >
-          Baixar a nota
+          <Envelope className={baixada ? "envelope-fechado" : undefined} /> Baixar a nota
         </button>
         {podeEnviar && (
           <button type="button" className="chip" onClick={() => navigator.share({ text: texto() }).catch(() => undefined)}>

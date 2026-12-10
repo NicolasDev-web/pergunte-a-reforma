@@ -54,14 +54,14 @@ const Lei = ({ children }: { children: ReactNode }) => <p className={`${s.p} ${s
 const Fonte = ({ children }: { children: ReactNode }) => <p className={s.fonte}>{children}</p>;
 
 /** "redução de 60%" / "alíquota zero" / "CBS −100%, IBS −60%" — só a partir dos números dos dados. */
-function frasesReducao({ cbs, ibs }: { cbs: number; ibs: number }): string {
+export function frasesReducao({ cbs, ibs }: { cbs: number; ibs: number }): string {
   if (cbs === 0 && ibs === 0) return "Paga a alíquota cheia";
   if (cbs === 100 && ibs === 100) return "Alíquota zero";
   if (cbs === ibs) return `${cbs}% de redução`;
   return `${cbs}% de redução na CBS e ${ibs}% no IBS`;
 }
 
-const SEM_DADOS = (
+export const SEM_DADOS = (
   <P>
     Este capítulo usa os dados abertos da calculadora oficial, que não estão disponíveis agora. Tente de novo mais tarde.
     {process.env.NODE_ENV !== "production" && " (Desenvolvimento: rode pnpm local para baixar os dados.)"}
@@ -70,7 +70,7 @@ const SEM_DADOS = (
 
 /* ───────── Peças desenhadas com a própria informação ───────── */
 
-const TROCAS = [
+export const TROCAS = [
   {
     antigos: ["PIS", "Cofins"],
     novo: "CBS",
@@ -111,7 +111,7 @@ const Troca = () => (
   </ul>
 );
 
-const ETAPAS = [
+export const ETAPAS = [
   { ano: "2026", texto: "Teste: CBS e IBS aparecem na nota e são descontados de outros tributos.", agora: true },
   { ano: "2027", texto: "A CBS substitui o PIS e a Cofins. Começa o Imposto Seletivo." },
   { ano: "2029 a 2032", texto: "O ICMS e o ISS diminuem ano a ano, e o IBS cresce no lugar deles." },
@@ -147,7 +147,7 @@ const Destinos = () => (
   </ul>
 );
 
-const CADEIA = [
+export const CADEIA = [
   ["Fazenda", "Vende o algodão e paga o imposto sobre ele."],
   ["Fábrica", "Faz o tecido e paga só sobre o que acrescentou."],
   ["Loja", "Vende a camiseta e desconta o que já foi pago."],
@@ -164,6 +164,20 @@ const Cadeia = () => (
     ))}
   </ol>
 );
+
+/** Glossário: o mesmo texto no livro e nas fichas da página. */
+export const GLOSSARIO: [termo: string, definicao: string][] = [
+  ["Alíquota", "O percentual do imposto sobre o valor. A lei define a alíquota cheia e os casos com desconto."],
+  ["Redução de alíquota", "Desconto que a lei dá para alguns produtos e serviços. Alíquota zero é o desconto total."],
+  ["Alíquota efetiva", "A que vale de verdade, depois da redução."],
+  ["Crédito", "O imposto que uma empresa já pagou ao comprar e pode descontar quando vende."],
+  ["Fato gerador", "O momento em que o imposto passa a ser devido: em geral, a venda ou a prestação do serviço."],
+  [
+    "NCM e NBS",
+    "Os códigos oficiais que identificam o produto (NCM) ou o serviço (NBS). A busca do site encontra o código para você.",
+  ],
+  ["Simulação", "Conta feita com alíquotas que ainda não são as definitivas, como as de 2027 em diante."],
+];
 
 /* ───────── Os capítulos ───────── */
 
@@ -306,22 +320,12 @@ export function montarLivros(dados: DadosLivros | null): Livro[] {
       resumo: "As palavras que aparecem nas respostas, sem juridiquês.",
       conteudo: (
         <>
-          <H>Alíquota</H>
-          <P>O percentual do imposto sobre o valor. A lei define a alíquota cheia e os casos com desconto.</P>
-          <H>Redução de alíquota</H>
-          <P>Desconto que a lei dá para alguns produtos e serviços. Alíquota zero é o desconto total.</P>
-          <H>Alíquota efetiva</H>
-          <P>A que vale de verdade, depois da redução.</P>
-          <H>Crédito</H>
-          <P>O imposto que uma empresa já pagou ao comprar e pode descontar quando vende.</P>
-          <H>Fato gerador</H>
-          <P>O momento em que o imposto passa a ser devido: em geral, a venda ou a prestação do serviço.</P>
-          <H>NCM e NBS</H>
-          <P>
-            Os códigos oficiais que identificam o produto (NCM) ou o serviço (NBS). A busca do site encontra o código para você.
-          </P>
-          <H>Simulação</H>
-          <P>Conta feita com alíquotas que ainda não são as definitivas, como as de 2027 em diante.</P>
+          {GLOSSARIO.map(([termo, def]) => (
+            <div key={termo}>
+              <H>{termo}</H>
+              <P>{def}</P>
+            </div>
+          ))}
         </>
       ),
     },

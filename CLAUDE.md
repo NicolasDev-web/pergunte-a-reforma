@@ -69,19 +69,23 @@ pnpm workspaces · TypeScript estrito · zod · SDK MCP + MCP Apps · Next.js + 
 - Visual: "Risografia editorial" (ADR-009): papel recortado + risografia na interface e na arte.
   - Papel #F4EFE6 com grão (ladrilho `public/grao-papel.png`); cartões #FBF8F1 com borda de tinta 2 px e sombra deslocada sem desfoque; cantos retos, nada de pílula nem branco puro.
   - Cor com significado: cobalto = ação, link e CBS; barro = IBS-UF; sol = IBS-Mun e marca-texto (nunca letra, sempre com contorno); argila = IS; tributos sempre com rótulo.
-  - Simulação (2027) = contorno tracejado, não cor. Foco = tinta 3 px (papel sobre o noite).
+  - Simulação (2027) = contorno tracejado, não cor. Foco = tinta 3 px (papel sobre cobalto, mata e noite).
   - Tokens `--riso-*` e papéis (`--acao`, `--cartao`, `--kraft`…) em `app/globals.css`; toda cor por token.
   - Newsreader + IBM Plex (Mono 700 na arte) via `next/font`.
   - Não parecer site do governo: nada de barra gov.br, brasão, Rawline ou #1351B4/#071D41.
-- Identidade: símbolo "cinco viram dois" (`Marca.tsx` = `app/icon.svg`, sem filtros); cabeçalho e rodapé noite; "Reforma" com marca-texto sol.
-- Ilustrações (`src/componentes/arte/`, skill `ilustracao-colagem-risografia`): kit `colagem.tsx`, `Moldura.tsx`, registro em `catalogo.ts`.
+- Identidade: símbolo balão-cupom sol com "?" (`Marca.tsx` = `app/icon.svg`, sem filtros; também em `app/opengraph-image.png`).
+  - Cabeçalho sem barra e não fixo: nome numa tira de papel ("Reforma" com marca-texto sol) e menu em etiquetas kraft (ativa em sol), sobre o fundo da própria página.
+  - Noite só no rodapé.
+- Ilustrações (`src/componentes/arte/`, skill `ilustracao-colagem-risografia`): kit `colagem.tsx`, registro em `catalogo.ts`; desenhos pequenos em `Spots.tsx`.
+  - Arte sem moldura: sangrada e misturada com a interface (404/erro em `CenaPerdida.tsx`).
   - Cena = mecanismo com objetos; sem pessoas, logos, brasão ou valores de imposto.
   - Renderizar e olhar em 1:1, 4:3 e 16:10 antes de integrar; id de filtro fixo por cena.
 - Home (`Inicio.tsx` + `arte/CenaInicio.tsx`, `arte/Papel.tsx`): cena sangrada (céu, sol, funil, bobina); título e busca sobre papel; a bobina vira o cupom dos exemplos. Interações só com transform no CSS.
-- Estante (`src/componentes/estante/`): fora da home por enquanto (vai para "Entenda a reforma").
-  - Livro abre na mesa (`/?livro=id`); `papel.ts` tem a geometria testada.
+- Menu: Calcular · Entenda a reforma (`/entenda`) · Usar no seu chat (`/conectar`). `/o-que-muda`, `/como-funciona` e `/?livro=id` redirecionam.
+- Estante (`src/componentes/estante/`): é a página `/entenda` (leitura corrida; "Ler como livro" abre o livro). Conteúdo único em `livros.tsx`; `papel.ts` tem a geometria testada.
   - Livros com dados: `src/lib/livros.ts` (artigos procurados pelo número; a 1ª fundamentação às vezes é de outro assunto).
-- Caixa (`src/componentes/caixa/`): só no Raio-X; o papel vem de `notaDaSimulacao()` (formatar.ts).
+- Fluxo (`src/componentes/calcular/`): decisões e frases em `fluxo.ts` (testado); `preferencias.ts` lembra cidade e modo contador; "Baixar a nota" (`nota.ts`) usa `notaDaSimulacao()` (formatar.ts).
+- Resultado: frase sobre 2026 (teste) + bloco tracejado de 2027 (simulação); só a CBS substitui PIS/Cofins, ICMS/ISS saem de 2029 a 2032.
 - `useDialogo` (src/componentes/dialogo.ts): foco preso, Esc e retorno do foco, para todo modal.
 
 ## Achados nos dados oficiais

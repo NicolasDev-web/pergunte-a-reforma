@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { CalcularTributosInput, MunicipioResolvido } from "@reforma/core/contratos";
 import { Papel } from "../arte/Papel";
+import { MaquinaDeSomar } from "../arte/Spots";
 import { Busca } from "./Busca";
 import { Ficha, type Pedido } from "./Ficha";
 import { hojeISO, reais, totalItem, motivo, type Resultado } from "./formatar";
@@ -143,7 +144,7 @@ export function Inicio(props: {
                       <span className="mudo">Calculadora fora do ar.</span>
                     ) : (
                       <span className="carregando">
-                        <span className="girando" /> Calculando…
+                        <MaquinaDeSomar className="somando-mini" /> Calculando…
                       </span>
                     )}
                   </button>

@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Papel } from "../arte/Papel";
 import { useDialogo } from "../dialogo";
+import { Capitulo } from "./Capitulos";
 import { Livro as LivroAberto } from "./Livro";
 import { montarLivros, SERIE, type DadosLivros, type Livro } from "./livros";
 import s from "./estante.module.css";
 
 /**
- * "Entenda a reforma": no topo, a estante em papel chapado (cada lombada leva ao capítulo); embaixo, os
- * capítulos em leitura corrida. "Ler como livro" abre o mesmo texto num livro que vira as páginas.
+ * "Entenda a reforma": no topo, a estante em papel chapado (cada lombada leva ao capítulo); embaixo, cada
+ * capítulo é uma cena com a arte junto da informação (Capitulos.tsx). "Ler como livro" abre o texto
+ * corrido num livro que vira as páginas.
  */
 export function Estante({ dados }: { dados: DadosLivros | null }) {
   const livros = useMemo(() => montarLivros(dados), [dados]);
@@ -18,7 +20,7 @@ export function Estante({ dados }: { dados: DadosLivros | null }) {
 
   return (
     <main className={s.entenda}>
-      <header className={s.topo}>
+      <header className={`${s.topo} topo-entenda`}>
         <div className={s.topoGrade}>
           <Papel forma="tira" className="tira-titulo">
             <p className="sobretitulo">
@@ -47,27 +49,7 @@ export function Estante({ dados }: { dados: DadosLivros | null }) {
       </header>
 
       {livros.map((l) => (
-        <section key={l.id} id={l.id} className={s.capitulo} aria-labelledby={`${l.id}-titulo`}>
-          <div className={s.capituloCab} style={{ background: l.tecido, color: l.lamina }}>
-            <div className={s.capituloCabDentro}>
-              <h2 id={`${l.id}-titulo`}>{l.titulo}</h2>
-              <p>{l.resumo}</p>
-              <button type="button" className="btn btn-peq" onClick={() => setAberto(l)}>
-                Ler como livro
-              </button>
-            </div>
-          </div>
-          <div className={s.leitura}>
-            {l.conteudo}
-            {l.link && (
-              <p>
-                <a href={l.link.href} target="_blank" rel="noreferrer">
-                  {l.link.texto}
-                </a>
-              </p>
-            )}
-          </div>
-        </section>
+        <Capitulo key={l.id} l={l} dados={dados} onLer={() => setAberto(l)} />
       ))}
 
       <div className={s.fim}>

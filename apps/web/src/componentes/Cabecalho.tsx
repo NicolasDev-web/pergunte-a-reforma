@@ -20,7 +20,7 @@ export function Cabecalho() {
   return (
     <header className="cab">
       <div className="cab-dentro">
-        <Link href="/" className="marca" onClick={() => recomecar("/")}>
+        <Link href="/" className="marca" aria-label="Pergunte à Reforma, início" onClick={() => recomecar("/")}>
           <Marca />
         </Link>
         <nav aria-label="Principal" className="nav">

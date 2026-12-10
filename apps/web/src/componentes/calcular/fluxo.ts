@@ -21,12 +21,13 @@ export function parecePergunta(texto: string): boolean {
 }
 
 /**
- * Há dúvida sobre QUAL item é? (A dúvida sobre a situação do item, `classificacaoAmbigua`, é outra:
- * essa é perguntada na ficha.)
+ * Há dúvida sobre QUAL item é? Só a confiança alta segue direto: na média, "carro" cairia num guindaste
+ * sem perguntar. (A dúvida sobre a situação do item, `classificacaoAmbigua`, é outra: essa é perguntada
+ * na ficha.)
  */
 export function precisaEscolher(texto: string, r: BuscarProdutoOutput): boolean {
   if (!r.candidatos.length) return false;
-  return parecePergunta(texto) || r.nivelConfianca === "baixo" || (r.ambiguo && !r.candidatos[0]!.classificacaoAmbigua);
+  return parecePergunta(texto) || r.nivelConfianca !== "alto" || (r.ambiguo && !r.candidatos[0]!.classificacaoAmbigua);
 }
 
 /**
@@ -35,7 +36,7 @@ export function precisaEscolher(texto: string, r: BuscarProdutoOutput): boolean 
  *  - destaque numa sugestão → escolhe essa;
  *  - destaque na linha da IA (índice = total de sugestões) → IA;
  *  - sem sugestões → avisa que não achou;
- *  - pergunta ou confiança baixa → "Qual destes?";
+ *  - pergunta ou confiança média/baixa → "Qual destes?";
  *  - senão → a primeira.
  */
 export type DecisaoBusca =

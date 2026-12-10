@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { BobinaInicio } from "../arte/CenaInicio";
+import { MaquinaDeSomar } from "../arte/Spots";
 import { IconeInfo, IconeLei } from "../Icones";
 import { Compartilhar } from "./Compartilhar";
 import type { Pedido } from "./Ficha";
@@ -219,7 +220,7 @@ function Bloco2027({ depois }: { depois?: Variante }) {
         </p>
       ) : (
         <p className="carregando">
-          <span className="girando" /> Calculando 2027…
+          <MaquinaDeSomar className="somando-mini" /> Calculando 2027…
         </p>
       )}
       <p>{textoSubstituicao(2027)}</p>

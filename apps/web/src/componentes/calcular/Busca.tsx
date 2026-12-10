@@ -2,6 +2,7 @@
 /** O campo de busca com sugestões. Usado na página inicial e para trocar o produto no resultado. */
 import { useEffect, useId, useRef, useState } from "react";
 import type { BuscarProdutoOutput } from "@reforma/core/contratos";
+import { GavetaVazia } from "../arte/Spots";
 import { IconeBusca } from "../Icones";
 import { contextoProduto } from "./formatar";
 import { decidirBusca, semResultado, type Candidato } from "./fluxo";
@@ -222,6 +223,7 @@ export function Busca(props: {
       </div>
       {mostraAviso && (
         <div className="sem-resultado">
+          <GavetaVazia className="gaveta-vazia" />
           <p id={`${id}-aviso`} role="alert">
             {aviso.mensagem}
           </p>

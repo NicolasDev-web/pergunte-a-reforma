@@ -2,6 +2,7 @@
 /** Depois de escolher o produto, só o que falta: situação (se houver dúvida), valor e cidade. */
 import { useEffect, useRef, useState } from "react";
 import type { CalcularTributosInput, MunicipioResolvido } from "@reforma/core/contratos";
+import { MaquinaDeSomar } from "../arte/Spots";
 import { CampoCidade, CampoData, CampoValor, classeEscolhida, nomeCidade, Situacao } from "./Campos";
 import { contextoProduto, dataBR, hojeISO, lerValor } from "./formatar";
 import { ERRO, rotuloDoItem, type Candidato } from "./fluxo";
@@ -191,6 +192,7 @@ export function Ficha(props: {
         </p>
       )}
       <div className="ficha-fim">
+        {props.ocupado && <MaquinaDeSomar className="somando-ficha" />}
         <button type="submit" className="btn btn-pri" disabled={props.ocupado}>
           {props.ocupado ? "Calculando…" : "Ver o imposto"}
         </button>

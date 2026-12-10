@@ -2,13 +2,14 @@
  * Cena das páginas 404 e de erro (ADR-009).
  * Conceito: o cupom foi rasgado; a última linha continua para fora do papel como uma trilha de pontos
  * que encolhe até um "?". "O caminho parou aqui." Sem valores nem marcas.
+ * Sem fundo próprio: o céu é o da página.
  */
-import { Frame, Fundo, Incognita, P, Recorte } from "./colagem";
+import { Defs, Incognita, P, Recorte, TEXTO } from "./colagem";
 
 const ID = "cupom-rasgado";
 
 export const ROTULO_CUPOM_RASGADO =
-  "Ilustração em colagem: um cupom fiscal de papel rasgado embaixo, sobre fundo azul. A última linha do cupom, marcada em amarelo, continua para fora do papel como uma trilha de pontos que vai diminuindo até um círculo tracejado com um ponto de interrogação. Um pedaço rasgado do cupom ficou caído ao lado.";
+  "Ilustração em colagem: um cupom fiscal de papel rasgado embaixo, pendurado numa bobina, diante de um sol amarelo. A última linha do cupom, marcada em amarelo, continua para fora do papel como uma trilha de pontos que vai diminuindo até um círculo tracejado com um ponto de interrogação. Um pedaço rasgado do cupom ficou caído ao lado.";
 
 // borda de baixo rasgada à mão (irregular de propósito)
 const RASGO = "424,350 404,368 388,356 366,382 350,366 330,392 312,374 292,398 276,384 256,404 240,388 228,402";
@@ -29,11 +30,11 @@ export function CupomRasgado({ rotulo = ROTULO_CUPOM_RASGADO }: { rotulo?: strin
     [578, 438, 4, P.papel],
   ];
   return (
-    <Frame id={ID} rotulo={rotulo}>
-      <Fundo id={ID} cor={P.cobalto} />
+    <svg className="perdida-arte" viewBox="180 -80 510 650" role="img" aria-label={rotulo} focusable="false" style={TEXTO}>
+      <Defs id={ID} />
+      <circle cx={490} cy={210} r={190} fill={P.sol} />
+      <circle cx={490} cy={210} r={190} fill={`url(#${ID}-dots-lg)`} opacity={0.16} />
       <Recorte id={ID}>
-        <circle cx={520} cy={300} r={230} fill={`url(#${ID}-dots-papel)`} opacity={0.18} />
-
         {/* cupom pendurado, rasgado embaixo */}
         <g transform="translate(40 0) rotate(-6 326 200)">
           <polygon points={CUPOM} fill={P.tinta} transform="translate(9 10)" />
@@ -58,6 +59,13 @@ export function CupomRasgado({ rotulo = ROTULO_CUPOM_RASGADO }: { rotulo?: strin
           <line x1={l} x2={l + 60} y1={306} y2={306} stroke={P.tinta} strokeWidth={2} />
           <rect x={l - 4} y={326} width={426 - l + 4} height={18} fill={P.sol} />
           <line x1={l} x2={424} y1={335} y2={335} stroke={P.tinta} strokeWidth={3} />
+          {/* a bobina de onde o cupom pende */}
+          <rect x={210} y={-38} width={252} height={48} fill={P.tinta} />
+          <rect x={202} y={-46} width={252} height={48} fill={P.cartao} stroke={P.tinta} strokeWidth={3} />
+          <rect x={202} y={-22} width={252} height={24} fill={P.kraft} stroke={P.tinta} strokeWidth={3} />
+          <ellipse cx={454} cy={-22} rx={11} ry={24} fill={P.cartao} stroke={P.tinta} strokeWidth={3} />
+          <ellipse cx={454} cy={-22} rx={4} ry={10} fill={P.kraft} stroke={P.tinta} strokeWidth={2.5} />
+          <ellipse cx={202} cy={-22} rx={8} ry={24} fill={P.kraft} stroke={P.tinta} strokeWidth={3} />
         </g>
 
         {/* pedaço rasgado que caiu */}
@@ -72,6 +80,6 @@ export function CupomRasgado({ rotulo = ROTULO_CUPOM_RASGADO }: { rotulo?: strin
         ))}
       </Recorte>
       <Incognita x={620} y={466} r={50} fill={P.papel} />
-    </Frame>
+    </svg>
   );
 }

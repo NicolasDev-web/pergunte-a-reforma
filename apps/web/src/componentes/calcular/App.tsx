@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AVISO_SIMULACAO, type CalcularTributosInput, type MunicipioResolvido } from "@reforma/core/contratos";
 import { IconeCheck, IconeChevron, IconeInfo, IconeSeta } from "../Icones";
 import { FundoInicio, MaquinaInicio } from "../arte/CenaInicio";
+import { CalendarioAnos, MaquinaDeSomar, TomadaSolta } from "../arte/Spots";
 import { EVENTO_INICIO } from "../Cabecalho";
 import { Rodape } from "../Rodape";
 import { ModalConfigIA, type ConfigIA } from "./ConfigIA";
@@ -282,11 +283,11 @@ export function App({ cena }: { cena?: CenaInicio }) {
   const banner =
     motor === "lento" ? (
       <p className="aviso-2026 banner">
-        <span className="girando" /> Acordando a calculadora oficial… a primeira resposta pode demorar um pouco.
+        <MaquinaDeSomar className="somando-mini" /> Acordando a calculadora oficial… a primeira resposta pode demorar um pouco.
       </p>
     ) : motor === "desligado" ? (
       <p className="alerta banner" role="alert">
-        <IconeInfo />
+        <TomadaSolta className="tomada-solta" />
         <span>
           {ERRO.foraDoAr}
           {process.env.NODE_ENV !== "production" && (
@@ -415,8 +416,11 @@ export function App({ cena }: { cena?: CenaInicio }) {
                   <div ref={fimRef} />
                 </div>
               </div>
+              {/* a máquina no alto; o tubo desce junto com o conteúdo até o calendário, de pé no chão */}
               <div className="resposta-arte" aria-hidden="true">
                 <MaquinaInicio />
+                <span className="resposta-cano" />
+                <CalendarioAnos className="resposta-calendario" />
               </div>
             </div>
           </main>

@@ -148,7 +148,6 @@ code {
   outline: 3px solid var(--tinta);
   outline-offset: 2px;
 }
-.cab :focus-visible,
 .rodape :focus-visible {
   outline-color: var(--papel);
 }
@@ -179,71 +178,124 @@ code {
   background: linear-gradient(transparent 45%, var(--sol) 45%);
 }
 
-/* ---------- cabeçalho: noite, marca em papel com "Reforma" no marca-texto ---------- */
+/*
+ * ---------- cabeçalho: parte da cena do topo (ADR-009) ----------
+ * Sem barra: o fundo do cabeçalho é o mesmo do primeiro bloco da página (céu cobalto na home e no
+ * resultado, mata em "Entenda a reforma", papel nas demais). A retícula é ancorada na borda de BAIXO do
+ * cabeçalho, para continuar sem emenda no bloco seguinte, qualquer que seja a altura dele.
+ * A marca é o balão-cupom com o nome numa tira de papel; o menu são etiquetas kraft (a da página atual em sol).
+ */
 .cab {
-  background: var(--noite);
-  border-bottom: 3px solid var(--tinta);
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 10;
+}
+body:has(.cena-inicio, .resposta-cena) .cab,
+.banner-fora {
+  background-color: var(--riso-cobalto);
+  background-image:
+    url("/grao-papel.png"), radial-gradient(circle, rgba(31, 28, 23, 0.22) 1.3px, transparent 1.8px),
+    radial-gradient(circle, rgba(31, 28, 23, 0.22) 1.3px, transparent 1.8px);
+  background-size:
+    auto,
+    12px 12px,
+    12px 12px;
+  background-position:
+    0 0,
+    0 100%,
+    6px calc(100% - 6px);
+}
+body:has(.topo-entenda) .cab {
+  background-color: var(--riso-mata);
+  background-image: radial-gradient(circle, rgb(31 28 23 / 0.25) 1.3px, transparent 1.8px);
+  background-size: 11px 11px;
+  background-position: 0 100%;
 }
 .cab-dentro {
   max-width: var(--largura);
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 18px 24px 6px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: 12px 24px;
+}
+/* foco: tinta sobre o papel; papel sobre o céu e a mata */
+.cab :focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+body:has(.cena-inicio, .resposta-cena, .topo-entenda) .cab .marca:focus-visible {
+  outline-color: var(--papel);
 }
 .marca {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
   text-decoration: none;
-  color: var(--papel);
-  padding: 12px 0;
+  color: var(--tinta);
 }
 .marca:hover {
-  color: var(--papel);
+  color: var(--tinta);
 }
 .marca-icone {
   display: grid;
   place-items: center;
+  transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.25, 1);
+}
+.marca:hover .marca-icone {
+  transform: rotate(-6deg) translateY(-2px);
 }
 .marca-nome {
+  padding: 8px 18px 10px;
+  background: url("/grao-papel.png") var(--cartao);
+  border: 2px solid var(--tinta);
+  box-shadow: 4px 5px 0 var(--tinta);
+  rotate: -1.5deg;
   font-family: var(--serif);
   font-weight: 600;
-  font-size: 21px;
+  font-size: 27px;
+  line-height: 1;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 .marca-destaque {
-  color: var(--tinta);
-  background: var(--sol);
-  padding: 0 4px;
-  margin-left: 1px;
+  font-weight: 700;
+  text-shadow: 2px 2px 0 var(--sol);
 }
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  font-size: 15px;
-  font-weight: 500;
+  gap: 10px;
 }
 .nav a {
-  color: var(--kraft);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 15px;
+  background: url("/grao-papel.png") var(--kraft);
+  border: 2px solid var(--tinta);
+  box-shadow: var(--sombra-p);
+  color: var(--tinta);
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
-  padding: 10px 12px;
-  border-bottom: 3px solid transparent;
   white-space: nowrap;
+  rotate: 1deg;
+  transition: transform 0.2s;
+}
+.nav a:nth-child(2) {
+  rotate: -1.2deg;
 }
 .nav a:hover {
-  color: var(--papel);
+  color: var(--tinta);
+  background-color: var(--cartao);
+  transform: translateY(-2px);
 }
 .nav a[aria-current="page"] {
-  color: var(--papel);
-  border-bottom-color: var(--sol);
+  background-color: var(--sol);
+  rotate: -2deg;
 }
 
 /* ---------- botões, chips e selos ---------- */
@@ -628,15 +680,25 @@ code {
   color: var(--acao);
   font-weight: 600;
 }
+/* Busca sem resultado: a gaveta vazia ao lado do texto (decorativa; a mensagem diz tudo). */
 .sem-resultado {
   margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
   padding: 14px 16px;
   border: var(--borda);
   border-radius: var(--raio);
   background: var(--cartao);
+}
+.sem-resultado > :not(.gaveta-vazia) {
+  grid-column: 2;
+}
+.gaveta-vazia {
+  grid-row: 1 / span 2;
+  width: 76px;
+  height: auto;
 }
 /* ---------- exemplos: a bobina desenrola o cupom; cada exemplo é um pedaço dele ---------- */
 .secao-exemplos {
@@ -1138,15 +1200,46 @@ code {
   min-width: 0;
   padding: 28px 0 150px;
 }
-/* A máquina "cinco viram dois" acompanha a leitura, de pé no chão da cena. */
+/*
+ * A máquina "cinco viram dois" no alto da coluna; o tubo dela continua descendo pela altura que o
+ * conteúdo tiver (cálculo aberto, 2027, conversa) até o calendário de pé no chão da cena.
+ * Medidas do tubo tiradas do SVG (viewBox 560 de largura, tubo de 36 no centro).
+ */
 .resposta-arte {
   position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 0 96px;
 }
 .resposta-arte .cena-maquina-svg {
-  position: sticky;
-  top: 90px;
-  height: min(680px, calc(100vh - 100px));
-  min-height: 560px;
+  position: relative;
+  inset: auto;
+  flex: none;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  aspect-ratio: 560 / 700;
+}
+.resposta-cano {
+  flex: 1 0 0;
+  width: calc(min(100cqi, 560px) * 36 / 560);
+  margin-top: -2px;
+  background:
+    repeating-linear-gradient(transparent 0 30px, var(--tinta) 30px 33px) center / 46% 100% no-repeat,
+    var(--cartao);
+  border-inline: 3px solid var(--tinta);
+  box-shadow: 6px 0 0 var(--tinta);
+}
+.resposta-calendario {
+  flex: none;
+  position: relative;
+  width: min(80%, 240px);
+  height: auto;
+  margin-top: -40px;
+  translate: 22% 0;
+  rotate: 3deg;
 }
 .resposta-arte .cena-trilha {
   display: none;
@@ -1652,8 +1745,49 @@ code {
   max-width: var(--largura);
   margin: 16px auto 0;
 }
+/* Estados da calculadora (arte/Spots.tsx): máquina de somar enquanto calcula, tomada solta quando cai. */
+.tomada-solta {
+  flex: none;
+  width: 72px;
+  height: auto;
+  margin: -4px 0;
+}
+.alerta.banner {
+  align-items: center;
+}
+.somando-mini {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+.somando-ficha {
+  align-self: flex-end;
+  width: 56px;
+  height: 56px;
+  margin-right: 6px;
+}
+.maquina-somar .somando-fita {
+  animation: fita 1.1s steps(4) infinite;
+}
+.maquina-somar .somando-alavanca {
+  transform-origin: 106px 66px;
+  animation: alavanca 1.1s ease-in-out infinite;
+}
+@keyframes fita {
+  from {
+    transform: translateY(14px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes alavanca {
+  50% {
+    transform: rotate(28deg);
+  }
+}
 .banner-fora {
-  padding: 0 24px;
+  padding: 12px 24px 0;
 }
 .carregando {
   display: inline-flex;
@@ -1859,14 +1993,6 @@ code {
   font-size: 14px;
   color: var(--tinta-2);
 }
-.caixa-suave {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--raio);
-  background: var(--kraft);
-}
 .rotulo-caixa {
   font-family: var(--fonte-mono);
   font-size: 11.5px;
@@ -2042,17 +2168,173 @@ code {
   font-size: clamp(26px, 3.4vw, 34px);
   line-height: 1.15;
 }
-.cartoes-icone {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0 32px;
+/* "Baixar a nota": envelope plano; depois de baixada, a nota entra nele. */
+.chip .envelope {
+  flex: none;
+  width: 28px;
+  height: 23px;
 }
-.cartao-icone {
-  padding: 18px 0;
-  border-top: 2px solid var(--tinta);
+.envelope-nota {
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.25, 1);
+}
+.envelope-fechado .envelope-nota {
+  transform: translateY(16px);
+}
+
+/* ---------- usar no seu chat: o balão do seu chat ligado à calculadora por um adaptador ---------- */
+.cena-conectar {
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--riso-cobalto);
+  background-image:
+    url("/grao-papel.png"), radial-gradient(circle, rgba(31, 28, 23, 0.22) 1.3px, transparent 1.8px),
+    radial-gradient(circle, rgba(31, 28, 23, 0.22) 1.3px, transparent 1.8px);
+  background-size:
+    auto,
+    12px 12px,
+    12px 12px;
+  background-position:
+    0 0,
+    0 0,
+    6px 6px;
+  padding: 40px 0 88px;
+}
+body:has(.cena-conectar) .cab {
+  background-color: var(--riso-cobalto);
+  background-image:
+    url("/grao-papel.png"), radial-gradient(circle, rgba(31, 28, 23, 0.22) 1.3px, transparent 1.8px),
+    radial-gradient(circle, rgba(31, 28, 23, 0.22) 1.3px, transparent 1.8px);
+  background-size:
+    auto,
+    12px 12px,
+    12px 12px;
+  background-position:
+    0 0,
+    0 100%,
+    6px calc(100% - 6px);
+}
+body:has(.cena-conectar) .cab .marca:focus-visible {
+  outline-color: var(--papel);
+}
+/* borda de papel rasgado: o papel da página "cobre" o pé da cena */
+.cena-conectar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 16px;
+  background: var(--papel);
+  -webkit-mask: var(--rasgo) repeat-x 0 0 / 360px 16px;
+  mask: var(--rasgo) repeat-x 0 0 / 360px 16px;
+}
+.conectar-grade {
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px 32px;
+}
+.conectar-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.conectar-texto h1 {
+  font-size: clamp(34px, 4.2vw, 56px);
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-shadow: 3px 3px 0 var(--sol);
+}
+.conectar-endereco {
+  padding: 30px 26px 44px;
+  margin-right: 10px;
+}
+.conectar-endereco .papel-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.conectar-endereco .papel-conteudo > code {
+  font-family: var(--fonte-mono);
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.conectar-endereco p {
+  font-size: 14px;
+}
+.conectar-arte svg {
+  display: block;
+  width: 118%;
+  max-width: none;
+  height: auto;
+}
+.conectar-passos {
+  position: relative;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 56px 24px 72px;
+}
+.conectar-passos ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  counter-reset: passo;
+}
+.conectar-passos li {
+  position: relative;
+  counter-increment: passo;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 22px 20px 20px;
+  background: url("/grao-papel.png") var(--cartao);
+  border: var(--borda);
+  box-shadow: 6px 7px 0 var(--tinta);
+  font-size: 15px;
+}
+.conectar-passos li:nth-child(2) {
+  rotate: 0.8deg;
+}
+.conectar-passos li strong {
+  font-family: var(--serif);
+  font-size: 24px;
+}
+.conectar-passos li .mudo {
+  font-size: 13.5px;
+}
+.conectar-passos code {
+  overflow-wrap: anywhere;
+}
+.conectar-nota {
+  margin-top: 28px;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .conectar-grade,
+  .conectar-passos ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .conectar-arte svg {
+    width: 100%;
+  }
+}
+@media (max-width: 720px) {
+  .conectar-grade {
+    padding: 0 16px;
+  }
+  .conectar-passos {
+    padding: 48px 16px 56px;
+  }
+  .cena-conectar {
+    padding: 24px 0 64px;
+  }
 }
 
 /* ---------- rodapé: noite, e deixa claro que não é site do governo ---------- */
@@ -2092,28 +2374,31 @@ code {
 }
 
 /* ---------- ilustrações (src/componentes/arte): moldura de tinta, sem raio nem sombra ---------- */
-.arte {
+/* ---------- 404 e erro: a mesma cena da home, com o cupom rasgado solto no céu ---------- */
+.perdida,
+.cena-perdida {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.perdida-grade {
   position: relative;
-  aspect-ratio: 4 / 3;
-  border: var(--borda);
-  overflow: hidden;
-  background: var(--kraft);
-}
-.arte .arte-svg {
-  display: block;
+  z-index: 2;
   width: 100%;
-  height: 100%;
-}
-
-/* ---------- 404 e erro ---------- */
-.pagina-perdida {
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 24px 24px 180px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 32px 56px;
   align-items: center;
 }
-.pagina-perdida .conteudo-topo {
-  gap: 20px;
+.perdida-arte {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  justify-self: center;
+  overflow: visible;
 }
 
 @media (max-width: 1040px) {
@@ -2133,9 +2418,15 @@ code {
   }
 }
 @media (max-width: 900px) {
-  .pagina-perdida,
+  .perdida-grade,
   .cena-grade {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .perdida-grade {
+    padding-bottom: 130px;
+  }
+  .perdida-arte {
+    max-width: 280px;
   }
   /* Celular: a cena se recompõe. Título e busca no topo; a máquina vem depois, menor, sem a trilha lateral. */
   .cena-inicio .cena-grade {
@@ -2192,21 +2483,26 @@ code {
   }
 }
 @media (max-width: 720px) {
-  /* Os três itens cabem lado a lado, sem rolar para o lado. */
+  /* Celular: a marca em cima; as três etiquetas embaixo (quebram de linha em telas muito estreitas). */
+  .cab-dentro {
+    padding: 12px 16px 4px;
+    gap: 12px;
+  }
+  .marca-icone svg {
+    width: 44px;
+    height: 44px;
+  }
+  .marca-nome {
+    font-size: 22px;
+    padding: 7px 14px 9px;
+  }
   .nav {
-    justify-content: space-between;
-    margin: 0 -6px;
-    width: calc(100% + 12px);
-    font-size: 14px;
+    width: 100%;
+    gap: 8px 6px;
   }
   .nav a {
-    padding: 10px 6px;
-  }
-  .marca {
-    padding: 10px 0 2px;
-  }
-  .cab-dentro {
-    padding: 0 16px;
+    padding: 0 6px;
+    font-size: 13px;
   }
   .cena-grade {
     padding: 0 16px;

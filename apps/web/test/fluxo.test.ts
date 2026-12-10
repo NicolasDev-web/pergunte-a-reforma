@@ -32,11 +32,12 @@ function busca(
 
 test("busca clara segue direto para o primeiro item", () => {
   assert.deepEqual(decidirBusca("conta de luz", busca("alto"), -1), { tipo: "escolher", indice: 0 });
-  assert.deepEqual(decidirBusca("escola", busca("medio"), -1), { tipo: "escolher", indice: 0 });
 });
 
 test('na dúvida a tela pergunta "Qual destes?" em vez de escolher em silêncio', () => {
   assert.equal(decidirBusca("leite", busca("baixo"), -1).tipo, "qual-destes");
+  // confiança média também pergunta: "carro" cairia num guindaste, "remédio" em estreptoquinase
+  assert.equal(decidirBusca("carro", busca("medio"), -1).tipo, "qual-destes");
   assert.equal(decidirBusca("leite", busca("alto", { ambiguo: true }), -1).tipo, "qual-destes");
   assert.equal(decidirBusca("quanto pago de imposto no arroz?", busca("alto"), -1).tipo, "qual-destes");
 });
