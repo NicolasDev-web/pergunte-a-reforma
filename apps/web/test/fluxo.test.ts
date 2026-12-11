@@ -22,7 +22,7 @@ import {
   semResultado,
   textoSubstituicao,
 } from "../src/componentes/calcular/fluxo.ts";
-import { base, compra } from "../src/componentes/calcular/formatar.ts";
+import { base, compra, motivo } from "../src/componentes/calcular/formatar.ts";
 
 function busca(
   nivelConfianca: BuscarProdutoOutput["nivelConfianca"],
@@ -100,6 +100,29 @@ test("de 2027 em diante a frase diz que é simulação", async () => {
   const m = manchete(r);
   assert.match(m.antes, /a simulação mostra $/);
   assert.match(m.depois, /em 2027\.$/);
+});
+
+test("isenção e imunidade mostram os tributos zerados quando o motor omite a base", async () => {
+  const r = await gravado("educacao-2027-exemplo");
+  const zerado = { ...r, totais: { ...r.totais, vTributos: "0.00", vBC: "0.00" } };
+  for (const [cClassTrib, explicacao] of [
+    ["400001", "Isenção de CBS e IBS"],
+    ["410008", "Imunidade de CBS e IBS"],
+  ] as const) {
+    const item = { ...r.itens[0]!, cClassTrib, memoria: [], totalTributos: undefined };
+    const resultado = { ...zerado, itens: [item] };
+    assert.equal(motivo(item), explicacao);
+    assert.equal(manchete(resultado).antes, "Nesta operação, ");
+    assert.equal(manchete(resultado, 100).antes, "Nesta compra de R$ 100,00, ");
+    assert.equal(manchete(resultado, 100).valor, "R$ 0,00");
+  }
+});
+
+test("a frase do plano de saúde identifica o valor como base da operadora", async () => {
+  const r = await gravado("educacao-2027-exemplo");
+  const item = { ...r.itens[0]!, cClassTrib: "011002" };
+  const m = manchete({ ...r, itens: [item] });
+  assert.match(m.antes, /^Sobre a base de R\$ .* informada pela operadora, a simulação mostra $/);
 });
 
 test("item recusado pelo motor não mostra valor nenhum", async () => {

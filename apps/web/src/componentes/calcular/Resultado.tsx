@@ -12,7 +12,6 @@ import { IconeInfo, IconeLei } from "../Icones";
 import { Compartilhar } from "./Compartilhar";
 import type { Pedido } from "./Ficha";
 import {
-  compra,
   citacao,
   COR,
   dataBR,
@@ -23,6 +22,8 @@ import {
   reducao,
   totalItem,
   tributos,
+  usaBaseDoPlano,
+  valorDaOperacao,
   type Resultado,
 } from "./formatar";
 import { ERRO, eTeste2026, FRASE_TESTE, manchete, origemAliquotas, rotuloAno, textoSubstituicao } from "./fluxo";
@@ -64,7 +65,8 @@ export function CartaoResultado(props: {
     window.scrollTo({ top: 0 });
   }, [props.pedidoFoco]);
 
-  const frase = manchete(r);
+  const valorInformado = um ? props.pedido?.entrada.itens[0]?.valor : undefined;
+  const frase = manchete(r, valorInformado);
   const total = um ? totalItem(um) : r.totais.vTributos;
   const teste = eTeste2026(r);
 
@@ -184,7 +186,7 @@ export function CartaoResultado(props: {
                 {aberto === 0 ? "Esconder o cálculo" : "Ver o cálculo"}
               </button>
             )}
-            {!todosComErro && <Compartilhar r={r} />}
+            {!todosComErro && <Compartilhar r={r} valorInformado={valorInformado} />}
           </div>
           {um && (
             <div id={`${id}-calculo-0`} hidden={aberto !== 0}>
@@ -236,6 +238,7 @@ function ComoVaiFicar({ futuro }: { futuro?: Futuro }) {
   });
   const [de2027, de2033] = [anos[0]!, anos[1]!];
   const completo = de2033.r && !de2033.fora ? de2033.r : undefined;
+  const preco = completo && !completo.itens.some((it) => usaBaseDoPlano(it.cClassTrib)) ? valorDaOperacao(completo) : undefined;
   const impostos = NOVOS.filter((n) => n.campo !== "vIS" || anos.some((a) => Number(a.r?.totais.vIS) > 0));
   const celula = (a: (typeof anos)[number], campo: (typeof NOVOS)[number]["campo"] | "vTributos") =>
     a.r ? reais(a.r.totais[campo]) : a.falhou ? "—" : "…";
@@ -283,21 +286,21 @@ function ComoVaiFicar({ futuro }: { futuro?: Futuro }) {
             </p>
           ),
       )}
-      {completo &&
-        (Number(completo.totais.vTributos) > 0 ? (
-          <div className="ano-total">
-            <p>
-              Em 2033, {reais(compra(completo))} + imposto novo ={" "}
-              <strong className="num">{reais(somar([compra(completo), completo.totais.vTributos]))}</strong>
-            </p>
-            <p>
-              <strong>Não quer dizer que vai ficar {reais(completo.totais.vTributos)} mais caro:</strong> o preço de hoje já tem
-              os impostos antigos dentro, e eles vão sair.
-            </p>
-          </div>
-        ) : (
-          <p className="ano-total">Este item continua sem pagar o imposto novo depois da reforma.</p>
-        ))}
+      {completo && Number(completo.totais.vTributos) === 0 && (
+        <p className="ano-total">Este item continua sem pagar o imposto novo depois da reforma.</p>
+      )}
+      {completo && preco && Number(completo.totais.vTributos) > 0 && (
+        <div className="ano-total">
+          <p>
+            Em 2033, {reais(preco)} + imposto novo ={" "}
+            <strong className="num">{reais(somar([preco, completo.totais.vTributos]))}</strong>
+          </p>
+          <p>
+            <strong>Não quer dizer que vai ficar {reais(completo.totais.vTributos)} mais caro:</strong> o preço de hoje já tem os
+            impostos antigos dentro, e eles vão sair.
+          </p>
+        </div>
+      )}
       <p className="bloco-nota">
         2027: alíquota aprovada pelo Senado em 9/12/2026, ainda a publicar. 2033: estimativa com alíquota total de 26,5%.
         {impostos.some((n) => n.campo === "vIS") && ` ${NOTA_SELETIVO}`}

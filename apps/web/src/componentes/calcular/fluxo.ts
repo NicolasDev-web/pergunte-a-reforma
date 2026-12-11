@@ -3,7 +3,7 @@
  * Nenhuma conta de imposto aqui: os valores são os textos que vieram do motor (ou das somas do core).
  */
 import { detalheDoSeletivo, type BuscarProdutoOutput, type Combustivel } from "@reforma/core/contratos";
-import { base, compra as valorDaCompra, reais, totalItem, type Resultado } from "./formatar.ts";
+import { reais, usaBaseDoPlano, valorDaOperacao, type Resultado } from "./formatar.ts";
 
 export type Candidato = BuscarProdutoOutput["candidatos"][number];
 
@@ -145,22 +145,29 @@ export interface Manchete {
 }
 
 /** A frase principal do resultado. */
-export function manchete(r: Resultado): Manchete {
+export function manchete(r: Resultado, valorInformado?: number): Manchete {
   const um = r.itens.length === 1 ? r.itens[0]! : undefined;
   if (r.itens.every((it) => it.erros.length))
     return { antes: um ? "Não deu para calcular este item." : "Não deu para calcular estes itens.", depois: "" };
 
-  const compra = um ? (base(um) ?? valorDaCompra(r)) : valorDaCompra(r);
-  const total = um ? totalItem(um) : r.totais.vTributos;
+  const valor = valorDaOperacao(r, valorInformado);
+  const total = um?.totalTributos ?? r.totais.vTributos;
   const calculados = r.itens.filter((it) => !it.erros.length).length;
-  const inicio = um
-    ? `Nesta compra de ${reais(compra)}, `
-    : `Nesta compra de ${reais(compra)} (${calculados} ${calculados === 1 ? "item" : "itens"}), `;
+  const baseDoPlano = usaBaseDoPlano(um?.cClassTrib);
+  const referencia = valor ? `Nesta compra de ${reais(valor)}` : "Nesta operação";
+  const inicio =
+    baseDoPlano && valor
+      ? `Sobre a base de ${reais(valor)} informada pela operadora, `
+      : um
+        ? `${referencia}, `
+        : `${referencia} (${calculados} ${calculados === 1 ? "item" : "itens"}), `;
   const temIS = Number(r.totais.vIS) > 0;
   const quais = temIS ? "CBS, IBS e Imposto Seletivo" : "CBS e IBS";
   const ano = r.data.slice(0, 4);
 
   // Number() só para escolher a frase (zero ou singular/plural); o texto exibido é o do motor.
+  if (um?.cClassTrib === "400001" || um?.cClassTrib === "410008")
+    return { antes: inicio, valor: reais(total), depois: ` de CBS e IBS em ${ano}.` };
   if (Number(total) === 0)
     return {
       antes: r.cenario.oficial ? `${inicio}a CBS e o IBS são ` : `${inicio}a simulação mostra CBS e IBS `,
@@ -169,6 +176,7 @@ export function manchete(r: Resultado): Manchete {
     };
   if (!r.cenario.oficial)
     return { antes: `${inicio}a simulação mostra `, valor: reais(total), depois: ` de ${quais} em ${ano}.` };
+  if (baseDoPlano) return { antes: `${inicio}o teste calculou `, valor: reais(total), depois: ` de ${quais} em ${ano}.` };
   return {
     antes: inicio,
     valor: reais(total),

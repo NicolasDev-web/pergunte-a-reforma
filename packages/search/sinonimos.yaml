@@ -13,14 +13,14 @@
 - { codigos: ["0405"], termos: [manteiga] }
 - { codigos: ["151710"], termos: [margarina] }
 - { codigos: ["0406"], termos: [queijo, muçarela, mussarela, queijo minas, requeijão, parmesão, queijo prato] }
-- { codigos: ["0407"], termos: [ovo, ovos, ovos de galinha, dúzia de ovos] }
+- { codigos: ["04072100"], termos: [ovo, ovos, ovos de galinha, dúzia de ovos] }
 - { codigos: ["0901"], termos: [café, café em pó, café torrado, café em grão] }
 - { codigos: ["2101"], termos: [café solúvel, café instantâneo] }
 - { codigos: ["1701"], termos: [açúcar, açúcar cristal, açúcar refinado, açúcar mascavo] }
 - { codigos: ["110620", "110814"], termos: [farinha de mandioca, farinha de tapioca, polvilho, goma de tapioca] }
 - { codigos: ["1101"], termos: [farinha de trigo] }
 - { codigos: ["110220", "1104"], termos: [fubá, flocão, farinha de milho, cuscuz] }
-- { codigos: ["1507"], termos: [óleo de soja, óleo de cozinha] }
+- { codigos: ["15079011"], termos: [óleo de soja, óleo de cozinha] }
 - { codigos: ["1509"], termos: [azeite, azeite de oliva] }
 - { codigos: ["1902"], termos: [macarrão, massa, espaguete, miojo, lasanha] }
 - { codigos: ["190590"], termos: [pão, pão francês, pão de forma, pão de sal, bisnaguinha] }
@@ -82,12 +82,14 @@
 
 # --- Eletrônicos, casa, veículos ---
 - { codigos: ["851713"], termos: [celular, smartphone, iphone] }
-- { codigos: ["847130"], termos: [notebook, laptop, computador portátil] }
+- { codigos: ["84713012"], termos: [computador, notebook, laptop, computador portátil] }
 - { codigos: ["847141", "847149", "847150"], termos: [computador de mesa, desktop, pc] }
 - { codigos: ["852872"], termos: [televisão, tv, smart tv] }
 - { codigos: ["8418"], termos: [geladeira, refrigerador, freezer] }
 - { codigos: ["845011"], termos: [máquina de lavar, lavadora de roupa] }
 - { codigos: ["8415"], termos: [ar-condicionado, ar condicionado] }
+- { codigos: ["94016100"], termos: [sofá, sofá estofado] }
+- { codigos: ["87042190"], termos: [caminhonete, picape] }
 - { codigos: ["8703"], termos: [carro, automóvel, carro de passeio, suv] }
 - { codigos: ["8711"], termos: [moto, motocicleta] }
 - { codigos: ["8712"], termos: [bicicleta] }
@@ -103,17 +105,18 @@
 - { codigos: ["310210"], termos: [ureia, adubo ureia] }
 - { codigos: ["3105"], termos: [adubo, fertilizante, npk] }
 - { codigos: ["230910"], termos: [ração para cachorro, ração para gato, ração de cachorro, ração pet] }
-- { codigos: ["2523"], termos: [cimento] }
+- { codigos: ["25232910"], termos: [cimento, cimento comum] }
 - { codigos: ["6402", "6403", "6404"], termos: [tênis, sapato, chinelo, sandália] }
 - { codigos: ["6109"], termos: [camiseta, camisa de malha, blusa] }
 - { codigos: ["6203", "6204"], termos: [calça jeans, calça, bermuda] }
-- { codigos: ["4901"], termos: [livro, livro didático] }
+- { codigos: ["49019900"], termos: [livro, livro impresso, livro didático] }
 
 # --- Serviços (NBS) ---
 - { codigos: ["122011"], termos: [creche, pré-escola, educação infantil] }
 - { codigos: ["122012"], termos: [mensalidade escolar, escola, ensino fundamental, colégio] }
 - { codigos: ["122013"], termos: [ensino médio] }
 - { codigos: ["12204"], termos: [faculdade, universidade, ensino superior, graduação] }
+- { codigos: ["122051300"], termos: [curso de inglês] }
 - { codigos: ["1230121"], termos: [consulta médica, clínico geral, médico] }
 - { codigos: ["1230122"], termos: [médico especialista, consulta com especialista] }
 - { codigos: ["1230123"], termos: [dentista, consulta no dentista, odontológico] }
@@ -122,7 +125,16 @@
 - { codigos: ["1230194"], termos: [raio-x, ultrassom, ressonância, tomografia] }
 - { codigos: ["1230198"], termos: [psicólogo, terapia, sessão de psicologia] }
 - { codigos: ["126021"], termos: [cabeleireiro, barbeiro, corte de cabelo, salão de beleza] }
-- { codigos: ["104011"], termos: [táxi, corrida de táxi, uber, aplicativo de transporte, corrida de aplicativo, ônibus urbano] }
+- { codigos: ["104011300"], termos: [táxi, corrida de táxi] }
+- { codigos: ["104011400"], termos: [uber, aplicativo de transporte, corrida de aplicativo] }
+- { codigos: ["104011120"], termos: [ônibus urbano] }
+- { codigos: ["105011900"], termos: [frete, frete rodoviário] }
+- { codigos: ["106042100"], termos: [pedágio] }
+- { codigos: ["109033100"], termos: [seguro do carro, seguro auto, seguro automotivo] }
+- { codigos: ["109101000"], termos: [plano de saúde] }
+- { codigos: ["118031000"], termos: [faxina, serviço de faxina] }
+- { codigos: ["125015000"], termos: [cinema, ingresso de cinema] }
+- { codigos: ["125022000"], termos: [show, ingresso de show] }
 - { codigos: ["1200131"], termos: [oficina mecânica, conserto de carro, mecânico, revisão do carro] }
 - { codigos: ["103031"], termos: [hotel, diária de hotel, pousada, hospedagem] }
 - { codigos: ["103011"], termos: [restaurante, almoço em restaurante, jantar] }

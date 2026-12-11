@@ -76,6 +76,70 @@ palavras:
   - termos: [ônibus urbano]
     itens:
       - { codigo: "104011120", nome: "Ônibus da cidade" }
+  - termos: [uber, corrida de aplicativo, aplicativo de transporte]
+    itens:
+      - { codigo: "104011400", nome: "Carro por aplicativo" }
+  - termos: [táxi, corrida de táxi]
+    itens:
+      - { codigo: "104011300", nome: "Táxi" }
+  - termos: [livro, livro impresso, livro didático]
+    itens:
+      - { codigo: "49019900", nome: "Livro" }
+  - termos: [livro em folhas soltas]
+    itens:
+      - { codigo: "49011000", nome: "Livro em folhas soltas" }
+  - termos: [cimento, cimento comum]
+    itens:
+      - { codigo: "25232910", nome: "Cimento comum" }
+  - termos: [curso de inglês]
+    itens:
+      - { codigo: "122051300", nome: "Curso de inglês" }
+  - termos: [faxina, serviço de faxina]
+    itens:
+      - { codigo: "118031000", nome: "Faxina" }
+  - termos: [plano de saúde]
+    itens:
+      - { codigo: "109101000", nome: "Plano de saúde" }
+  - termos: [ovo, ovos de galinha, dúzia de ovos]
+    itens:
+      - { codigo: "04072100", nome: "Ovos de galinha" }
+  - termos: [creme dental, pasta de dente]
+    itens:
+      - { codigo: "33061000", nome: "Pasta de dente" }
+  - termos: [cinema, ingresso de cinema]
+    itens:
+      - { codigo: "125015000", nome: "Ingresso de cinema" }
+  - termos: [computador, computador portátil, notebook, laptop]
+    itens:
+      - { codigo: "84713012", nome: "Computador portátil" }
+  - termos: [óleo]
+    itens:
+      - { codigo: "15079011", nome: "Óleo de soja" }
+      - { codigo: "27101921", nome: "Diesel" }
+  - termos: [óleo de soja, óleo de cozinha]
+    itens:
+      - { codigo: "15079011", nome: "Óleo de soja" }
+  - termos: [diesel, óleo diesel]
+    itens:
+      - { codigo: "27101921", nome: "Diesel" }
+  - termos: [seguro do carro, seguro auto, seguro automotivo]
+    itens:
+      - { codigo: "109033100", nome: "Seguro do carro" }
+  - termos: [sofá, sofá estofado]
+    itens:
+      - { codigo: "94016100", nome: "Sofá estofado" }
+  - termos: [frete, frete rodoviário]
+    itens:
+      - { codigo: "105011900", nome: "Frete rodoviário" }
+  - termos: [pedágio]
+    itens:
+      - { codigo: "106042100", nome: "Pedágio" }
+  - termos: [show, ingresso de show]
+    itens:
+      - { codigo: "125022000", nome: "Ingresso de show" }
+  - termos: [caminhonete, picape]
+    itens:
+      - { codigo: "87042190", nome: "Caminhonete" }
   - termos: [metrô, passagem de metrô]
     itens:
       - { codigo: "104011620", nome: "Metrô" }
@@ -103,8 +167,169 @@ regras:
   - { codigos: ["85171300"], classificacoes: ["000001", "200031"] } # celular comum x de acessibilidade
   # remédio: o da farmácia (art. 133), o de alíquota zero (art. 146) e o de uso rural
   - { codigos: ["3003", "3004"], classificacoes: ["200032", "200009", "200038"] }
+  - { codigos: ["49011000", "49019900"], classificacoes: ["410008"] } # livros (art. 9º, IV)
+  - { codigos: ["25232910"], classificacoes: ["000001", "200038"] } # cimento comum ou insumo rural
+  - { codigos: ["109101000"], classificacoes: ["011002"] } # plano de saúde (arts. 235 e 237)
+  - { codigos: ["109033100"], classificacoes: ["010002"] } # seguro de veículos (arts. 223 e 233)
+  - { codigos: ["125015000", "125022000"], classificacoes: ["000001", "200039"] } # cinema e show (art. 139)
+  - { codigos: ["15079011"], classificacoes: ["200034", "200038"] } # óleo de soja de cozinha ou insumo rural
+
+  # A base V0059 ainda exporta 200034 quando sobra outro vínculo do capítulo.
+  # O motor recusa estes NCM (REG-011). Só as alternativas aceitas entram na ficha.
+  - codigos:
+      - "03061110"
+      - "03061190"
+      - "03061500"
+      - "03063100"
+      - "03063400"
+      - "03063910"
+      - "08121000"
+      - "08129000"
+      - "08140000"
+    classificacoes: ["000001"]
+  - codigos:
+      - "07133319"
+      - "07133329"
+      - "07133399"
+      - "07133590"
+      - "10062010"
+      - "10062020"
+      - "10063011"
+      - "10063019"
+      - "10063021"
+      - "10063029"
+      - "10064000"
+      - "11022000"
+      - "11029000"
+      - "11041200"
+      - "11041900"
+      - "11042200"
+      - "11042300"
+    classificacoes: ["200003", "200038"]
+  - codigos:
+      - "08011100"
+      - "08011200"
+      - "08011900"
+      - "08031000"
+      - "08039000"
+      - "08041010"
+      - "08041020"
+      - "08042010"
+      - "08042020"
+      - "08043000"
+      - "08044000"
+      - "08045010"
+      - "08045020"
+      - "08045030"
+      - "08051000"
+      - "08052100"
+      - "08052200"
+      - "08052900"
+      - "08054000"
+      - "08055000"
+      - "08059000"
+      - "08061000"
+      - "08062000"
+      - "08071100"
+      - "08071900"
+      - "08072000"
+      - "08081000"
+      - "08083000"
+      - "08084000"
+      - "08091000"
+      - "08092100"
+      - "08092900"
+      - "08093010"
+      - "08093020"
+      - "08094000"
+      - "08101000"
+      - "08102000"
+      - "08103000"
+      - "08104000"
+      - "08105000"
+      - "08106000"
+      - "08107000"
+      - "08109011"
+      - "08109012"
+      - "08109013"
+      - "08109014"
+      - "08109015"
+      - "08109016"
+      - "08109017"
+      - "08109090"
+      - "08111000"
+      - "08112000"
+      - "08119000"
+    classificacoes: ["200014"]
+  - codigos:
+      - "07011000"
+      - "07019000"
+      - "07020000"
+      - "07031011"
+      - "07031019"
+      - "07031021"
+      - "07031029"
+      - "07032010"
+      - "07032090"
+      - "07039010"
+      - "07039090"
+      - "07041000"
+      - "07042000"
+      - "07049000"
+      - "07051100"
+      - "07051900"
+      - "07052100"
+      - "07052900"
+      - "07061000"
+      - "07069000"
+      - "07070000"
+      - "07081000"
+      - "07082000"
+      - "07089000"
+      - "07092000"
+      - "07093000"
+      - "07094000"
+      - "07096000"
+      - "07097000"
+      - "07099100"
+      - "07099200"
+      - "07099300"
+      - "07099911"
+      - "07099919"
+      - "07099990"
+      - "07101000"
+      - "07102100"
+      - "07102200"
+      - "07102900"
+      - "07103000"
+      - "07104000"
+      - "07109000"
+      - "07141000"
+      - "07142000"
+      - "07143000"
+      - "07144000"
+      - "07145000"
+      - "07149000"
+    classificacoes: ["200014", "200038"]
+  - codigos:
+      - "07112010"
+      - "07112020"
+      - "07112090"
+      - "07114000"
+      - "07115100"
+      - "07115900"
+      - "07119000"
+    classificacoes: ["200038"]
 
 # O que o site ainda não sabe calcular: melhor dizer do que mostrar um número errado.
 semCalculo:
   - codigos: ["27101251", "27101259", "27101921", "27111910", "22071010", "22071090", "22072011", "22072019"]
+    aceitaMonofasico: true
     motivo: "Combustível e gás de cozinha pagam imposto por litro ou por quilo, numa regra própria que ainda não calculamos."
+  - codigos: ["106042100"]
+    motivo: "Ainda não calculamos pedágio. O IBS é repartido ao longo da rodovia concedida (art. 11 da LC 214/2025)."
+  - codigos: ["109033100"]
+    motivo: "Ainda não calculamos seguro de carro. O cálculo depende da base da seguradora e das alíquotas do setor (arts. 223 e 233 da LC 214/2025)."
+  - codigos: ["87042190"]
+    desde: "2027-02-02"
+    motivo: "Ainda não calculamos o Imposto Seletivo para caminhonetes (Anexo XVII da LC 214/2025)."

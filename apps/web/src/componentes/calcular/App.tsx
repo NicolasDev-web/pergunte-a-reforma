@@ -11,7 +11,7 @@ import { MCP_VISIVEL } from "../recursos";
 import { Rodape } from "../Rodape";
 import { ModalConfigIA, type ConfigIA } from "./ConfigIA";
 import { comData, type Pedido } from "./Ficha";
-import { compra, dataBR, hojeISO, noAno, reais, totalItem, type Resultado } from "./formatar";
+import { dataBR, hojeISO, noAno, reais, totalItem, usaBaseDoPlano, valorDaOperacao, type Resultado } from "./formatar";
 import { ERRO, eTeste2026, mensagemErroCalculo, rotuloAno } from "./fluxo";
 import { EXEMPLOS, Inicio, type CenaInicio } from "./Inicio";
 import { lerCidadeSalva, lerModoContador, salvarModoContador } from "./preferencias";
@@ -38,9 +38,12 @@ function resumoParaContexto(r: Resultado): string {
   return `Cálculo feito pela calculadora oficial (${r.local.nome}/${r.local.uf}, ${dataBR(r.data)}, ${rotuloAno(r.data, r.cenario.oficial)}): ${itens}. Total de tributos ${reais(r.totais.vTributos)}.`;
 }
 
-function falaDe(r: Resultado): string {
+function falaDe(r: Resultado, entrada: CalcularTributosInput): string {
   const nomes = r.itens.map((it) => it.rotulo).join(", ");
-  return `Quanto de imposto tem em ${nomes}, numa compra de ${reais(compra(r))} em ${r.local.nome}/${r.local.uf}?`;
+  const um = r.itens.length === 1 ? r.itens[0] : undefined;
+  const valor = valorDaOperacao(r, um ? entrada.itens[0]?.valor : undefined);
+  const referencia = valor ? `, ${usaBaseDoPlano(um?.cClassTrib) ? "sobre a base de" : "numa compra de"} ${reais(valor)}` : "";
+  return `Quanto de imposto tem em ${nomes}${referencia} em ${r.local.nome}/${r.local.uf}?`;
 }
 
 type RespostaCalculo = { ok: true; r: Resultado } | { ok: false; mensagem: string };
@@ -217,7 +220,7 @@ export function App({ cena }: { cena?: CenaInicio }) {
     const id = novoId();
     setMessages((m) => [
       ...m,
-      { id: novoId(), role: "user", metadata: { rapido: true }, parts: [{ type: "text", text: falaDe(res.r) }] },
+      { id: novoId(), role: "user", metadata: { rapido: true }, parts: [{ type: "text", text: falaDe(res.r, p.entrada) }] },
       {
         id,
         role: "assistant",

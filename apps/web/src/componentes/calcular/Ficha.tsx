@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CalcularTributosInput, MunicipioResolvido } from "@reforma/core/contratos";
 import { MaquinaDeSomar } from "../arte/Spots";
 import { CampoCidade, CampoData, CamposSeletivo, CampoValor, classeEscolhida, nomeCidade, Situacao } from "./Campos";
-import { contextoProduto, dataBR, hojeISO, lerValor } from "./formatar";
+import { contextoProduto, dataBR, hojeISO, lerValor, usaBaseDoPlano } from "./formatar";
 import { ERRO, lerExtras, rotuloDoItem, type Candidato, type Extras } from "./fluxo";
 import { lerCidadeSalva, salvarCidade } from "./preferencias";
 
@@ -151,6 +151,7 @@ export function Ficha(props: {
 
           <CampoValor
             valor={valor}
+            baseDoPlano={usaBaseDoPlano(c.classificacaoProvavel.cClassTrib)}
             inputRef={campoValor}
             erro={erros.valor}
             onChange={(v) => {

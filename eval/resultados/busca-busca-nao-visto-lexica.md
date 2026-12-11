@@ -1,6 +1,6 @@
 # Avaliação da busca (lexica): busca-nao-visto.yaml
 
-Data: 2026-12-10 · 40 consultas · carga do índice 1715 ms · consulta média 1.5 ms
+Data: 2026-12-11 · 40 consultas · carga do índice 575 ms · consulta média 0.6 ms
 
 | Métrica | Resultado |
 |---|---|
@@ -22,4 +22,4 @@ Data: 2026-12-10 · 40 consultas · carga do índice 1715 ms · consulta média 
 | pneu novo de carro | 401110 | — | 84261200 Pórticos móveis de pneumáticos e carros-<br>95030010 Triciclos, patinetes, carros de pedais e<br>118024000 Serviços de carro-forte |
 | advogado trabalhista | 11301 | — |  |
 | dedetização da casa | 118032 | — | 117022100 Serviços de acesso à rede mundial de com<br>117022200 Serviços de acesso à rede mundial de com<br>83030000 Cofres-fortes, portas blindadas e compar |
-| passagem de ônibus para outra cidade | 1040211, 1040213 | — | 40131090 Outras<br>104011111 Serviços de transporte rodoviário local <br>19011090 Outras |
+| passagem de ônibus para outra cidade | 1040211, 1040213 | — | 40131090 Outras<br>104011120 Serviços de transporte rodoviário local <br>19011090 Outras |

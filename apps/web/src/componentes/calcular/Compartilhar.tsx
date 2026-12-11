@@ -3,24 +3,26 @@ import { useEffect, useId, useState } from "react";
 import { AVISO_SIMULACAO } from "@reforma/core/contratos";
 import { Envelope } from "../arte/Spots";
 import { IconeCompartilhar } from "../Icones";
-import { base, citacao, compra as valorDaCompra, reais, totalItem, type Resultado } from "./formatar";
+import { citacao, reais, usaBaseDoPlano, valorDaOperacao, type Resultado } from "./formatar";
 import { rotuloAno } from "./fluxo";
 import { baixarNota } from "./nota";
 
 /** O texto que vai para a área de transferência: valores do motor, a lei e o aviso. */
-export function textoParaCompartilhar(r: Resultado): string {
+export function textoParaCompartilhar(r: Resultado, valorInformado?: number): string {
   const it = r.itens[0]!;
   const um = r.itens.length === 1;
   const quando = `${r.local.nome}/${r.local.uf}, ${rotuloAno(r.data, r.cenario.oficial)}`;
-  const valor = um ? totalItem(it) : r.totais.vTributos;
-  const compra = um ? (base(it) ?? valorDaCompra(r)) : valorDaCompra(r);
+  const valor = (um ? it.totalTributos : undefined) ?? r.totais.vTributos;
+  const compra = valorDaOperacao(r, valorInformado);
+  const baseDoPlano = um && usaBaseDoPlano(it.cClassTrib);
+  const referencia = compra ? ` ${baseDoPlano ? "sobre a base de" : "numa compra de"} ${reais(compra)}` : "";
   const quais = Number(r.totais.vIS) > 0 ? "CBS, IBS e Imposto Seletivo" : "CBS e IBS";
   const nome = um ? it.rotulo : `Compra com ${r.itens.length} itens`;
   const lei = um ? citacao(it.fundamentacao) : "LC 214/2025";
-  return `${nome}: ${reais(valor)} de ${quais} numa compra de ${reais(compra)} (${quando}). ${lei ? `${lei}. ` : ""}${AVISO_SIMULACAO}`;
+  return `${nome}: ${reais(valor)} de ${quais}${referencia} (${quando}). ${lei ? `${lei}. ` : ""}${AVISO_SIMULACAO}`;
 }
 
-export function Compartilhar({ r }: { r: Resultado }) {
+export function Compartilhar({ r, valorInformado }: { r: Resultado; valorInformado?: number }) {
   const id = useId();
   const [aberto, setAberto] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -35,7 +37,7 @@ export function Compartilhar({ r }: { r: Resultado }) {
     setBaixada(false);
   }, [r.idCalculo]);
 
-  const texto = () => `${textoParaCompartilhar(r)} ${location.origin}`;
+  const texto = () => `${textoParaCompartilhar(r, valorInformado)} ${location.origin}`;
   const copiar = async () => {
     setManual("");
     try {
@@ -60,7 +62,7 @@ export function Compartilhar({ r }: { r: Resultado }) {
           type="button"
           className="chip"
           onClick={() =>
-            baixarNota(r).then(
+            baixarNota(r, valorInformado).then(
               () => {
                 setAviso("Nota baixada.");
                 setBaixada(true);

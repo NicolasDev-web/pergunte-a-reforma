@@ -1,6 +1,6 @@
 # Avaliação da busca (lexica): busca.yaml
 
-Data: 2026-12-10 · 57 consultas · carga do índice 1736 ms · consulta média 1.6 ms
+Data: 2026-12-11 · 57 consultas · carga do índice 580 ms · consulta média 0.5 ms
 
 | Métrica | Resultado |
 |---|---|

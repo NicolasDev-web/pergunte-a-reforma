@@ -9,8 +9,8 @@ const L = 900;
 const MARGEM = 70;
 const LARGO = L - 2 * MARGEM;
 
-export async function baixarNota(r: Resultado) {
-  const n = notaDaSimulacao(r);
+export async function baixarNota(r: Resultado, valorInformado?: number) {
+  const n = notaDaSimulacao(r, valorInformado);
   const css = getComputedStyle(document.documentElement);
   const token = (nome: string, reserva: string) => css.getPropertyValue(nome).trim() || reserva;
   const serif = token("--serif", "Georgia, serif");
@@ -102,7 +102,8 @@ export async function baixarNota(r: Resultado) {
   g.fillRect(MARGEM - 8, y - 34, g.measureText(n.tributos).width + 16, 44);
   texto(n.tributos, `600 110px ${serif}`);
   y += 60;
-  texto(`de tributos novos numa compra de ${n.compra}${n.carga ? ` (${n.carga})` : ""}`, `400 28px ${sans}`);
+  const operacao = n.compra ? ` ${n.baseDoPlano ? "sobre a base de" : "numa compra de"} ${n.compra}` : "";
+  texto(`de tributos novos${operacao}${n.carga ? ` (${n.carga})` : ""}`, `400 28px ${sans}`);
   y += 48;
   texto(`${n.local} · ${n.data}`, `400 26px ${sans}`);
   y += 36;

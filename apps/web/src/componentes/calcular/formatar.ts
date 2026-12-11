@@ -52,6 +52,16 @@ export function compra(r: Resultado): string {
   return somar([r.totais.vBC, `-${r.totais.vIS}`]);
 }
 
+export const usaBaseDoPlano = (cClassTrib: string | undefined): boolean => cClassTrib === "011002";
+
+/** Para isenção e imunidade, o motor pode devolver os tributos sem devolver a base do item. */
+export function valorDaOperacao(r: Resultado, valorInformado?: number): string | undefined {
+  const [item, ...outros] = r.itens;
+  if (item && !outros.length) return base(item) ?? valorInformado?.toFixed(2);
+  if (r.itens.some((it) => usaBaseDoPlano(it.cClassTrib) || (!it.erros.length && !base(it)))) return undefined;
+  return compra(r);
+}
+
 export function totalItem(item: ResultadoItem): string {
   return item.totalTributos ?? "0.00";
 }
@@ -74,6 +84,8 @@ export function reducao(item: ResultadoItem): string | undefined {
 
 /** A frase de motivo, em português simples. */
 export function motivo(item: ResultadoItem): string {
+  if (item.cClassTrib === "400001") return "Isenção de CBS e IBS";
+  if (item.cClassTrib === "410008") return "Imunidade de CBS e IBS";
   const r = reducao(item);
   const alguma = tributos(item).some((t) => t.nominal && Number(t.nominal) > 0);
   if (r && Number(r) >= 100) return "Alíquota zero";
@@ -119,7 +131,8 @@ export interface NotaSimulacao {
   /** "R$ 12,40": totais.vTributos. */
   tributos: string;
   /** "R$ 130,00": o valor da compra, sem os tributos novos. */
-  compra: string;
+  compra?: string;
+  baseDoPlano: boolean;
   /** "9,54%": totais.cargaSobreBase (quando o core calculou). */
   carga?: string;
   local: string;
@@ -135,8 +148,10 @@ export interface NotaSimulacao {
 
 export const ITENS_NA_NOTA = 5;
 
-export function notaDaSimulacao(r: Resultado): NotaSimulacao {
+export function notaDaSimulacao(r: Resultado, valorInformado?: number): NotaSimulacao {
   const ano = r.data.slice(0, 4);
+  const valor = valorDaOperacao(r, valorInformado);
+  const baseDoPlano = r.itens.length === 1 && usaBaseDoPlano(r.itens[0]?.cClassTrib);
   // Os mesmos rótulos da tela (fluxo.ts › rotuloAno).
   const carimbo: NotaSimulacao["carimbo"] = !r.cenario.oficial
     ? { texto: `${ano} (simulação)`, tipo: "simulacao" }
@@ -146,7 +161,8 @@ export function notaDaSimulacao(r: Resultado): NotaSimulacao {
   return {
     referencia: `Nº ${r.idCalculo.slice(0, 8).toUpperCase()}`,
     tributos: reais(r.totais.vTributos),
-    compra: reais(compra(r)),
+    ...(valor ? { compra: reais(valor) } : {}),
+    baseDoPlano,
     ...(r.totais.cargaSobreBase ? { carga: porcento(r.totais.cargaSobreBase) } : {}),
     local: `${r.local.nome}/${r.local.uf}`,
     data: dataBR(r.data),
@@ -181,9 +197,10 @@ const SITUACAO: Record<string, string> = {
   "200050": "É voo regional (para o interior ou a Amazônia)",
   "200003": "É alimento da cesta básica",
   "200014": "É fruta, verdura ou ovo",
-  "200034": "É outro alimento para consumo das pessoas",
+  "200034": "É para consumo humano",
   "200035": "É produto de higiene pessoal ou de limpeza",
   "200038": "Vai ser usado na produção rural (insumo agropecuário)",
+  "200039": "Produção brasileira que atende à regra",
   "200028": "É serviço de educação",
   "200029": "É serviço de saúde",
 };

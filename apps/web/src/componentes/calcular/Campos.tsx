@@ -22,15 +22,18 @@ export function Erro({ id, children }: { id: string; children?: string }) {
 export function CampoValor(props: {
   valor: string;
   onChange: (v: string) => void;
+  baseDoPlano?: boolean;
   erro?: string;
   inputRef?: Ref<HTMLInputElement>;
 }) {
   const id = useId();
   return (
     <div className="campo">
-      <label htmlFor={id}>Valor sem os tributos novos (R$)</label>
+      <label htmlFor={id}>{props.baseDoPlano ? "Base de cálculo do plano (R$)" : "Valor sem os tributos novos (R$)"}</label>
       <span id={`${id}-ajuda`} className="campo-ajuda">
-        O preço que você cobra ou paga hoje.
+        {props.baseDoPlano
+          ? "Use o valor informado pela operadora para o cálculo do imposto."
+          : "O preço que você cobra ou paga hoje."}
       </span>
       <input
         id={id}

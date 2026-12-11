@@ -29,6 +29,18 @@ test("palavra com um item só: acha de primeira, já com a regra certa", () => {
     ["carro", "87032210", "000001"],
     ["cerveja", "22030000", "000001"],
     ["cigarro", "24022000", "000001"],
+    ["uber", "104011400", "000001"],
+    ["táxi", "104011300", "000001"],
+    ["livro", "49019900", "410008"],
+    ["livro em folhas soltas", "49011000", "410008"],
+    ["curso de inglês", "122051300", "200028"],
+    ["faxina", "118031000", "000001"],
+    ["plano de saúde", "109101000", "011002"],
+    ["ovos", "04072100", "200014"],
+    ["creme dental", "33061000", "200035"],
+    ["computador", "84713012", "000001"],
+    ["sofá", "94016100", "000001"],
+    ["frete", "105011900", "000001"],
   ] as const;
   for (const [texto, codigo, regra] of casos) {
     const r = buscar(texto);
@@ -58,18 +70,75 @@ test("palavra com vários itens: pergunta qual, sem misturar com outros resultad
 });
 
 test("situação em dúvida: a mais comum vem primeiro e as outras ficam à escolha", () => {
-  for (const [texto, regras] of [
-    ["celular", ["000001", "200031"]],
-    ["remédio", ["200032", "200009", "200038"]],
-    ["passagem aérea", ["000001", "200050"]],
+  for (const [texto, codigo, regras] of [
+    ["celular", "85171300", ["000001", "200031"]],
+    ["remédio", "30049099", ["200032", "200009", "200038"]],
+    ["passagem aérea", "104023100", ["000001", "200050"]],
+    ["cimento", "25232910", ["000001", "200038"]],
+    ["cinema", "125015000", ["000001", "200039"]],
+    ["show", "125022000", ["000001", "200039"]],
+    ["óleo de soja", "15079011", ["200034", "200038"]],
   ] as const) {
     const c = buscar(texto).candidatos[0]!;
+    assert.equal(c.codigo, codigo, texto);
     assert.equal(c.classificacaoAmbigua, true, texto);
     assert.deepEqual(
       [c.classificacaoProvavel, ...c.outrasClassificacoes].map((x) => x.cClassTrib),
       [...regras],
       texto,
     );
+  }
+});
+
+test("óleo pede para escolher entre óleo de soja e diesel", () => {
+  const r = buscar("óleo");
+  assert.ok(r.ambiguo);
+  assert.match(r.perguntaSugerida ?? "", /^Qual destes:/);
+  assert.deepEqual(
+    r.candidatos.map((c) => [c.codigo, c.apelido]),
+    [
+      ["15079011", "Óleo de soja"],
+      ["27101921", "Diesel"],
+    ],
+  );
+  assert.equal(r.candidatos[0]!.classificacaoProvavel.cClassTrib, "200034");
+  assert.ok(r.candidatos[1]!.semCalculo);
+});
+
+test("sinônimos compostos não confundem o transporte privado com ônibus", () => {
+  assert.equal(buscar("corrida de uber de madrugada").candidatos[0]!.codigo, "104011400");
+  assert.equal(buscar("corrida de táxi até o aeroporto").candidatos[0]!.codigo, "104011300");
+});
+
+test("alimentos não oferecem 200034 quando o motor rejeita esse código", () => {
+  for (const [texto, codigo, regra] of [
+    ["arroz", "10064000", "200003"],
+    ["arroz polido", "10063011", "200003"],
+    ["feijão", "07133319", "200003"],
+    ["banana", "08031000", "200014"],
+    ["tomate", "07020000", "200014"],
+    ["cebola", "07031019", "200014"],
+    ["maçã", "08081000", "200014"],
+  ] as const) {
+    const c = buscar(texto).candidatos[0]!;
+    assert.equal(c.codigo, codigo, texto);
+    assert.equal(c.classificacaoProvavel.cClassTrib, regra, texto);
+    assert.ok(!c.outrasClassificacoes.some((x) => x.cClassTrib === "200034"), texto);
+  }
+  const outroFeijao = buscar("feijão").candidatos.find((c) => c.codigo === "07133290");
+  assert.equal(outroFeijao?.classificacaoProvavel.cClassTrib, "200034");
+});
+
+test("os demais exemplos de busca mantêm os códigos e as regras", () => {
+  for (const [texto, codigo, regra] of [
+    ["conta de luz", "27160000", "000001"],
+    ["pré-escola", "122011200", "200028"],
+    ["dentista", "123012300", "200029"],
+    ["corte de cabelo", "126021000", "000001"],
+  ] as const) {
+    const c = buscar(texto).candidatos[0]!;
+    assert.equal(c.codigo, codigo, texto);
+    assert.equal(c.classificacaoProvavel.cClassTrib, regra, texto);
   }
 });
 
@@ -103,4 +172,53 @@ test("combustível: avisa que ainda não calcula, sem chamar o motor", async () 
   assert.ok(!r.ok);
   assert.equal(r.erro.mensagem, c.semCalculo);
   assert.equal(chamadas.length, 0);
+});
+
+test("pedágio, seguro e caminhonete avisam sem calcular uma projeção incompleta", async () => {
+  const { motor, chamadas } = motorDeFixtures([]);
+  const ctx = contexto(motor);
+  for (const [texto, codigo, regra] of [
+    ["pedágio", "106042100", "000001"],
+    ["seguro do carro", "109033100", "010002"],
+    ["caminhonete", "87042190", "000001"],
+  ] as const) {
+    const c = buscar(texto).candidatos[0]!;
+    assert.equal(c.codigo, codigo, texto);
+    assert.equal(c.classificacaoProvavel.cClassTrib, regra, texto);
+    assert.ok(c.semCalculo, texto);
+    const resultado = await calcularTributos(ctx, {
+      itens: [
+        {
+          rotulo: texto,
+          ...(c.nomenclatura === "NBS" ? { nbs: codigo } : { ncm: codigo }),
+          cst: c.classificacaoProvavel.cst,
+          cClassTrib: regra,
+          valor: 100,
+        },
+      ],
+      data: "2033-01-01",
+      cenario: "estimativa-2033",
+      local: { municipio: 3550308 },
+    });
+    assert.ok(!resultado.ok, texto);
+    assert.equal(resultado.erro.mensagem, c.semCalculo, texto);
+  }
+  assert.equal(chamadas.length, 0);
+});
+
+test("caminhonete antes do Imposto Seletivo e combustível com regra própria ainda chegam ao motor", async () => {
+  const { motor, chamadas } = motorDeFixtures([]);
+  const ctx = contexto(motor);
+  for (const [ncm, regra, data, cenario] of [
+    ["87042190", "000001", "2026-12-11", undefined],
+    ["87042190", "000001", "2027-02-01", "cbs-2027-senado"],
+    ["27101921", "620001", "2026-12-11", undefined],
+  ] as const)
+    await calcularTributos(ctx, {
+      itens: [{ rotulo: ncm, ncm, cst: regra.slice(0, 3), cClassTrib: regra, valor: 100 }],
+      data,
+      cenario,
+      local: { municipio: 3550308 },
+    });
+  assert.equal(chamadas.length, 3);
 });

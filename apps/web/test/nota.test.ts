@@ -40,3 +40,11 @@ test("o carimbo diz se é teste de 2026, oficial ou simulação", async () => {
     tipo: "simulacao",
   });
 });
+
+test("a nota usa o valor informado se a resposta de imunidade vier sem base", async () => {
+  const r = await carrinho();
+  const livro = { ...r.itens[0]!, cClassTrib: "410008", memoria: [], totalTributos: undefined };
+  const resultado = { ...r, itens: [livro], totais: { ...r.totais, vBC: "0.00", vTributos: "0.00" } };
+  assert.equal(notaDaSimulacao(resultado).compra, undefined);
+  assert.equal(notaDaSimulacao(resultado, 100).compra, "R$ 100,00");
+});

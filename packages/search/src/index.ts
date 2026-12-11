@@ -50,7 +50,7 @@ export interface Candidato extends Produto {
 export interface DiaADia {
   palavras: { termos: string[]; itens: { codigo: string; nome: string }[] }[];
   regras: { codigos: string[]; classificacoes: string[] }[];
-  semCalculo: { codigos: string[]; motivo: string }[];
+  semCalculo: { codigos: string[]; motivo: string; desde?: string; aceitaMonofasico?: boolean }[];
 }
 export interface RespostaBusca {
   consulta: string;
@@ -185,9 +185,12 @@ export class Busca {
     );
   }
 
-  /** Por que o site não calcula este código (ou nada, se calcula). */
-  semCalculo(codigo: string): string | undefined {
-    return this.naoCalculados.find((s) => s.codigos.includes(codigo))?.motivo;
+  /** Sem operação, vale para a ficha, que oferece também as projeções de 2027 e 2033. */
+  semCalculo(codigo: string, operacao?: { data: string; cClassTrib: string }): string | undefined {
+    const limite = this.naoCalculados.find((s) => s.codigos.includes(codigo));
+    if (operacao && limite?.desde && operacao.data.slice(0, 10) < limite.desde) return undefined;
+    if (operacao && limite?.aceitaMonofasico && operacao.cClassTrib.startsWith("62")) return undefined;
+    return limite?.motivo;
   }
 
   /**
@@ -275,7 +278,11 @@ export class Busca {
 
   private candidato(p: Produto, score: number, apelido?: string): Candidato {
     const regra = this.regras.find((r) => r.codigos.some((c) => p.codigo.startsWith(c)));
-    const classificacoes = regra?.classificacoes ?? p.classificacoes;
+    const classificacoes =
+      regra?.classificacoes.map((c) => ({
+        ...p.classificacoes.find((original) => original.cClassTrib === c.cClassTrib),
+        ...c,
+      })) ?? p.classificacoes;
     const gerais = classificacoes.filter((c) => c.contexto === "geral");
     const semCalculo = this.semCalculo(p.codigo);
     return {

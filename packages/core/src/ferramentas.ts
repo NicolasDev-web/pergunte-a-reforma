@@ -138,9 +138,11 @@ export async function calcularTributos(ctx: Contexto, entrada: unknown): Promise
   if (!v.ok) return falha("entrada", v.msg);
   const e = v.dados;
 
-  // Regra própria (CST 62x) o motor trata; com outra classificação sairia um número errado.
   const motivo = e.itens
-    .map((i) => (i.ncm && !i.cClassTrib.startsWith("62") ? ctx.busca.semCalculo(i.ncm) : undefined))
+    .map((i) => {
+      const codigo = i.ncm ?? i.nbs;
+      return codigo ? ctx.busca.semCalculo(codigo, { data: e.data, cClassTrib: i.cClassTrib }) : undefined;
+    })
     .find(Boolean);
   if (motivo) return falha("pergunte", motivo);
 

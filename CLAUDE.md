@@ -78,7 +78,9 @@ pnpm workspaces · TypeScript estrito · zod · SDK MCP + MCP Apps · Next.js + 
 - Itens do dia a dia: `packages/search/dia-a-dia.yaml` (a tabela oficial não liga restaurante, hotel, ônibus, aluguel etc. a código nenhum).
   - `palavras`: termo exato → item(ns) com nome simples; vários → "Qual destes?".
   - `regras`: cClassTrib por prefixo de código, o mais comum primeiro; mais de um → a ficha pergunta (rótulo em `formatar.ts` › `SITUACAO`).
-  - `semCalculo`: combustíveis (regime monofásico); a ficha avisa e o core recusa.
+  - `semCalculo`: combustíveis (regime monofásico; CST 62x ainda vai ao motor), pedágio, seguro de carro e caminhonete (`desde` 02/02/2027); a ficha avisa e o core recusa.
+  - Plano de saúde (011002): o valor pedido é a base de cálculo informada pela operadora, não o preço (`usaBaseDoPlano`, formatar.ts).
+  - Lista de NCMs em que o motor recusa 200034 (REG-011): `regras` deixa só as alternativas aceitas.
   - Antes de acrescentar um par item + regra, conferir no motor; testes em `packages/core/test/dia-a-dia.test.ts`.
 - Imposto Seletivo (`packages/core/src/seletivo.ts`): alíquotas da MP 1.399/2026 (em votação; só fixa 2027, repetidas depois) informadas ao motor; começa em 02/02/2027.
   - Carro pergunta combustível e potência (escolha do usuário, 10/12/2026); cigarro pergunta os maços.

@@ -8,7 +8,7 @@ import { detalheDoSeletivo, type MunicipioResolvido } from "@reforma/core/contra
 import { Busca } from "./Busca";
 import { CampoCidade, CampoData, CamposSeletivo, CampoValor, classeEscolhida, nomeCidade, Situacao } from "./Campos";
 import { comData, type Pedido } from "./Ficha";
-import { base, compra, dataBR, hojeISO, lerValor, reais, type Resultado } from "./formatar";
+import { base, compra, dataBR, hojeISO, lerValor, reais, usaBaseDoPlano, type Resultado } from "./formatar";
 import { ERRO, lerExtras, rotuloDoItem, type Candidato, type Extras } from "./fluxo";
 import { salvarCidade } from "./preferencias";
 import { QualDestes } from "./QualDestes";
@@ -68,7 +68,7 @@ export function Respostas(props: {
         {um ? (
           <>
             {resposta("item", "o produto", um.rotulo)}
-            {resposta("valor", "o valor", reais(valorAtual))}
+            {resposta("valor", usaBaseDoPlano(um.cClassTrib) ? "a base do plano" : "o valor", reais(valorAtual))}
           </>
         ) : (
           <li className="resposta resposta-fixa">{r.itens.length} itens</li>
@@ -136,6 +136,7 @@ function Editor(props: Parameters<typeof Respostas>[0] & { qual: Qual; onFeito: 
       {qual === "valor" && (
         <CampoValor
           valor={valor}
+          baseDoPlano={usaBaseDoPlano(pedido.entrada.itens[0]?.cClassTrib)}
           inputRef={focar}
           erro={erro}
           onChange={(v) => {
@@ -188,6 +189,8 @@ function TrocarItem(
   const [novo, setNovo] = useState<{ c: Candidato; termo: string }>();
   const [escolha, setEscolha] = useState<string | undefined>(atual?.classificacaoAmbigua ? item.cClassTrib : undefined);
   const [erroSituacao, setErroSituacao] = useState("");
+  const [valorNovo, setValorNovo] = useState("");
+  const [erroValor, setErroValor] = useState("");
   const [extras, setExtras] = useState<Extras>({
     combustivel: item.veiculo?.combustivel,
     potencia: item.veiculo?.potenciaCv?.toString(),
@@ -195,9 +198,12 @@ function TrocarItem(
   });
   const [erroExtras, setErroExtras] = useState("");
   const grupo = useRef<HTMLFieldSetElement>(null);
+  const campoValor = useRef<HTMLInputElement>(null);
   const alvo = novo?.c ?? (atual && temPergunta(atual) ? atual : undefined);
+  const pedeNovoValor = (c: Candidato) => usaBaseDoPlano(item.cClassTrib) !== usaBaseDoPlano(c.classificacaoProvavel.cClassTrib);
 
   const aplicar = (c: Candidato, rotulo: string, escolhida?: string) => {
+    if (c.semCalculo) return;
     const classe = classeEscolhida(c, escolhida);
     if (!classe) {
       setErroSituacao(ERRO.situacao);
@@ -205,13 +211,18 @@ function TrocarItem(
     }
     const seletivo = lerExtras(c.codigo, extras);
     if ("erro" in seletivo) return setErroExtras(seletivo.erro);
+    const valor = pedeNovoValor(c) ? lerValor(valorNovo) : item.valor;
+    if (valor === undefined) {
+      setErroValor(ERRO.valor);
+      return campoValor.current?.focus();
+    }
     const codigo = c.nomenclatura === "NBS" ? { nbs: c.codigo } : { ncm: c.codigo };
     void props.recalcular({
       candidato: c,
       entrada: {
         ...pedido.entrada,
         local: { municipio: props.r.local.codigo },
-        itens: [{ rotulo, ...codigo, ...seletivo, cst: classe.cst, cClassTrib: classe.cClassTrib, valor: item.valor }],
+        itens: [{ rotulo, ...codigo, ...seletivo, cst: classe.cst, cClassTrib: classe.cClassTrib, valor }],
       },
     });
   };
@@ -220,11 +231,13 @@ function TrocarItem(
     setLista(undefined);
     setErroSituacao("");
     setErroExtras("");
-    if (!temPergunta(c)) return aplicar(c, rotuloDoItem(termo, c));
+    setErroValor("");
+    setValorNovo("");
+    if (!c.semCalculo && !temPergunta(c) && !pedeNovoValor(c)) return aplicar(c, rotuloDoItem(termo, c));
     setNovo({ c, termo });
     setEscolha(undefined);
     setExtras({});
-    setTimeout(() => grupo.current?.querySelector("input")?.focus(), 0);
+    setTimeout(() => (grupo.current?.querySelector("input") ?? campoValor.current)?.focus(), 0);
   };
 
   return (
@@ -249,7 +262,12 @@ function TrocarItem(
             onQualDestes={(termo, candidatos) => setLista({ termo, candidatos })}
             onPerguntar={props.onPerguntar}
           />
-          {alvo && (
+          {alvo?.semCalculo && (
+            <p className="alerta" role="alert">
+              {alvo.semCalculo}
+            </p>
+          )}
+          {alvo && !alvo.semCalculo && (
             <>
               {novo && <p className="editor-item">{rotuloDoItem(novo.termo, novo.c)}</p>}
               {alvo.classificacaoAmbigua && (
@@ -274,6 +292,18 @@ function TrocarItem(
                   setErroExtras("");
                 }}
               />
+              {pedeNovoValor(alvo) && (
+                <CampoValor
+                  valor={valorNovo}
+                  baseDoPlano={usaBaseDoPlano(alvo.classificacaoProvavel.cClassTrib)}
+                  erro={erroValor}
+                  inputRef={campoValor}
+                  onChange={(v) => {
+                    setValorNovo(v);
+                    setErroValor("");
+                  }}
+                />
+              )}
             </>
           )}
         </>
@@ -288,7 +318,7 @@ function TrocarItem(
           <button type="button" className="btn" onClick={props.onFeito}>
             Cancelar
           </button>
-          {alvo && (
+          {alvo && !alvo.semCalculo && (
             <button
               type="button"
               className="btn btn-pri"
