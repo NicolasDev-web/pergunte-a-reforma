@@ -97,7 +97,7 @@ export const CandidatoProduto = z.object({
 });
 
 export const BuscarProdutoOutput = z.object({
-  candidatos: z.array(CandidatoProduto).max(5),
+  candidatos: z.array(CandidatoProduto).max(7),
   nivelConfianca: z.enum(["alto", "medio", "baixo"]),
   /** Se true, o modelo DEVE perguntar antes de calcular. */
   ambiguo: z.boolean(),

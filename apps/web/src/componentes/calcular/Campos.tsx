@@ -336,7 +336,7 @@ export function Situacao(props: {
       aria-describedby={props.erro ? `${id}-erro` : undefined}
     >
       <legend id={`${id}-titulo`}>Em qual situação se encaixa?</legend>
-      {visiveis.map((o) => opcao(o.cClassTrib, rotuloSituacao(o.cClassTrib, o.descricao), o.descricao))}
+      {visiveis.map((o) => opcao(o.cClassTrib, rotuloSituacao(o.cClassTrib, o.descricao, c.codigo), o.descricao))}
       {opcao(NAO_SEI, "Não sei", "Usar a situação mais comum")}
       {!todas && opcoes.length > VISIVEIS && (
         <button type="button" className="link-btn" onClick={() => setTodas(true)}>
@@ -345,7 +345,8 @@ export function Situacao(props: {
       )}
       {escolha === NAO_SEI && (
         <p className="situacao-aviso">
-          Vamos usar a mais comum: “{rotuloSituacao(c.classificacaoProvavel.cClassTrib, c.classificacaoProvavel.descricao)}”.
+          Vamos usar a mais comum: “
+          {rotuloSituacao(c.classificacaoProvavel.cClassTrib, c.classificacaoProvavel.descricao, c.codigo)}”.
         </p>
       )}
       <Erro id={`${id}-erro`}>{props.erro}</Erro>

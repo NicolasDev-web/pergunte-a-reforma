@@ -237,7 +237,7 @@ export function Busca(props: {
               )}
               {sugestoes.map((s, i) => (
                 <button
-                  key={s.codigo}
+                  key={`${s.codigo}:${s.apelido ?? ""}`}
                   id={idOpcao(i)}
                   type="button"
                   role="option"
@@ -252,7 +252,7 @@ export function Busca(props: {
                     {contextoProduto(s.hierarquia, s.descricao) && (
                       <span className="sugestao-contexto">{contextoProduto(s.hierarquia, s.descricao)} ›</span>
                     )}
-                    <span className="sugestao-texto">{s.descricao}</span>
+                    <span className="sugestao-texto">{s.apelido ?? s.descricao}</span>
                   </span>
                   <small>{s.nomenclatura === "NBS" ? "Serviço" : "Produto"}</small>
                 </button>

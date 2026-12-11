@@ -200,7 +200,10 @@ function TrocarItem(
   const grupo = useRef<HTMLFieldSetElement>(null);
   const campoValor = useRef<HTMLInputElement>(null);
   const alvo = novo?.c ?? (atual && temPergunta(atual) ? atual : undefined);
-  const pedeNovoValor = (c: Candidato) => usaBaseDoPlano(item.cClassTrib) !== usaBaseDoPlano(c.classificacaoProvavel.cClassTrib);
+  const pedeNovoValor = (c: Candidato) => {
+    const novaRegra = c.classificacaoProvavel.cClassTrib;
+    return novaRegra !== item.cClassTrib && (usaBaseDoPlano(novaRegra) || usaBaseDoPlano(item.cClassTrib));
+  };
 
   const aplicar = (c: Candidato, rotulo: string, escolhida?: string) => {
     if (c.semCalculo) return;
@@ -246,9 +249,7 @@ function TrocarItem(
         <QualDestes
           termo={lista.termo}
           candidatos={lista.candidatos}
-          iaDisponivel={props.iaDisponivel}
           onEscolher={(c) => escolher(c, lista.termo)}
-          onNenhum={() => props.onPerguntar(lista.termo)}
           onVoltar={() => setLista(undefined)}
         />
       ) : (

@@ -52,7 +52,7 @@ export function compra(r: Resultado): string {
   return somar([r.totais.vBC, `-${r.totais.vIS}`]);
 }
 
-export const usaBaseDoPlano = (cClassTrib: string | undefined): boolean => cClassTrib === "011002";
+export const usaBaseDoPlano = (cClassTrib: string | undefined): boolean => cClassTrib === "011002" || cClassTrib === "011005";
 
 /** Para isenção e imunidade, o motor pode devolver os tributos sem devolver a base do item. */
 export function valorDaOperacao(r: Resultado, valorInformado?: number): string | undefined {
@@ -204,7 +204,14 @@ const SITUACAO: Record<string, string> = {
   "200028": "É serviço de educação",
   "200029": "É serviço de saúde",
 };
-export function rotuloSituacao(cClassTrib: string, descricao: string): string {
+export function rotuloSituacao(cClassTrib: string, descricao: string, codigo?: string): string {
+  if (codigo === "19059090" && cClassTrib === "200003") return "É pão francês";
+  if (codigo?.startsWith("11405")) {
+    if (cClassTrib === "200038") return "É atendimento para produção animal";
+    if (cClassTrib === "200052") return "É veterinário autônomo habilitado ou clínica que cumpre os requisitos do art. 127";
+  }
+  if (codigo?.startsWith("910211") && cClassTrib === "200031")
+    return "É um relógio adaptado que atende à regra de acessibilidade";
   const proprio = SITUACAO[cClassTrib];
   if (proprio) return proprio;
   const limpo = descricao

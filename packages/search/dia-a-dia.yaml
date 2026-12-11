@@ -149,6 +149,97 @@ palavras:
   - termos: [academia, academia de ginástica]
     itens:
       - { codigo: "122051200", nome: "Academia ou aula de esporte" }
+  - termos: [sabonete, sabonete comum, sabonete em barra]
+    itens:
+      - { codigo: "34011190", nome: "Sabonete em barra" }
+  - termos: [sabonete líquido]
+    itens:
+      - { codigo: "34013000", nome: "Sabonete líquido" }
+  - termos: [sabonete medicinal, sabão medicinal]
+    itens:
+      - { codigo: "34011110", nome: "Sabão medicinal" }
+  - termos: [oficina, oficina mecânica, conserto de carro, revisão do carro]
+    itens:
+      - { codigo: "120013110", nome: "Oficina mecânica" }
+  - termos: [internet, internet de casa, banda larga, wi-fi, fibra óptica, plano de internet]
+    itens:
+      - { codigo: "117022200", nome: "Internet banda larga" }
+  - termos: [internet discada]
+    itens:
+      - { codigo: "117022100", nome: "Internet discada" }
+  - termos: [pneu, pneu novo, pneu de carro]
+    itens:
+      - { codigo: "40111000", nome: "Pneu novo de carro" }
+  - termos: [pneu de moto, pneu para motocicleta]
+    itens:
+      - { codigo: "40114000", nome: "Pneu novo de moto" }
+  - termos: [relógio, relógio de pulso]
+    itens:
+      - { codigo: "91021110", nome: "Relógio de pulso" }
+  - termos: [pão]
+    itens:
+      - { codigo: "19059090", nome: "Pão francês", cClassTrib: "200003" }
+      - { codigo: "19059010", nome: "Pão de forma" }
+  - termos: [pão francês, pão de sal]
+    itens:
+      - { codigo: "19059090", nome: "Pão francês", cClassTrib: "200003" }
+  - termos: [pão de forma]
+    itens:
+      - { codigo: "19059010", nome: "Pão de forma" }
+  - termos: [veterinário, consulta veterinária, clínica veterinária]
+    itens:
+      - { codigo: "114051200", nome: "Veterinário para animal de estimação" }
+      - { codigo: "114052200", nome: "Veterinário para produção animal", cClassTrib: "200038" }
+  - termos: [veterinário para pet, veterinário de cachorro, veterinário de gato, consulta veterinária para pet]
+    itens:
+      - { codigo: "114051200", nome: "Veterinário para animal de estimação" }
+  - termos: [veterinário rural, veterinário para produção animal, veterinário de gado]
+    itens:
+      - { codigo: "114052200", nome: "Veterinário para produção animal", cClassTrib: "200038" }
+  - termos: [plano de saúde pet, plano de saúde veterinário, plano veterinário]
+    itens:
+      - { codigo: "114055000", nome: "Plano de saúde veterinário" }
+  - termos: [moto, motocicleta]
+    itens:
+      - { codigo: "87112010", nome: "Moto acima de 50 até 125 cc" }
+      - { codigo: "87112020", nome: "Moto acima de 125 até 250 cc" }
+      - { codigo: "87113000", nome: "Moto acima de 250 até 500 cc" }
+      - { codigo: "87114000", nome: "Moto acima de 500 até 800 cc" }
+      - { codigo: "87115000", nome: "Moto acima de 800 cc" }
+      - { codigo: "87111000", nome: "Moto ou ciclomotor até 50 cc" }
+      - { codigo: "87116000", nome: "Moto elétrica" }
+  - termos: [moto elétrica, motocicleta elétrica]
+    itens:
+      - { codigo: "87116000", nome: "Moto elétrica" }
+  - termos: [colchão]
+    itens:
+      - { codigo: "94042100", nome: "Colchão de espuma ou látex" }
+      - { codigo: "94042900", nome: "Colchão de molas ou de outro material" }
+  - termos: [colchão de espuma, colchão de látex]
+    itens:
+      - { codigo: "94042100", nome: "Colchão de espuma ou látex" }
+  - termos: [colchão de molas]
+    itens:
+      - { codigo: "94042900", nome: "Colchão de molas" }
+  - termos: [café]
+    itens:
+      - { codigo: "09012100", nome: "Café torrado, em pó ou em grão" }
+      - { codigo: "21011110", nome: "Café solúvel" }
+  - termos: [café em pó, café torrado]
+    itens:
+      - { codigo: "09012100", nome: "Café torrado, em pó ou em grão" }
+  - termos: [café solúvel, café instantâneo]
+    itens:
+      - { codigo: "21011110", nome: "Café solúvel" }
+  - termos: [barco, barco de passeio]
+    itens:
+      - { codigo: "89033100", nome: "Lancha com motor de centro até 7,5 m" }
+      - { codigo: "89039300", nome: "Barco com motor de popa até 7,5 m" }
+      - { codigo: "89032100", nome: "Veleiro até 7,5 m" }
+      - { codigo: "89039300", nome: "Canoa ou barco a remo até 7,5 m" }
+  - termos: [avião particular, avião próprio]
+    itens:
+      - { codigo: "88022021", nome: "Avião particular monomotor turboélice", cClassTrib: "000001" }
 
 # A regra de cada item, da mais comum para a menos comum. Mais de uma: a ficha pergunta a situação.
 regras:
@@ -173,6 +264,12 @@ regras:
   - { codigos: ["109033100"], classificacoes: ["010002"] } # seguro de veículos (arts. 223 e 233)
   - { codigos: ["125015000", "125022000"], classificacoes: ["000001", "200039"] } # cinema e show (art. 139)
   - { codigos: ["15079011"], classificacoes: ["200034", "200038"] } # óleo de soja de cozinha ou insumo rural
+  - { codigos: ["91021110", "91021190"], classificacoes: ["000001", "200031"] } # relógio comum ou de acessibilidade
+  # Só o pão francês pré-identificado em `palavras` vai direto para a cesta básica.
+  - { codigos: ["19059090"], classificacoes: ["000001", "200003"] }
+  - { codigos: ["114051100", "114051200"], classificacoes: ["000001", "200052"] } # atendimento de animais domésticos
+  - { codigos: ["114052100", "114052200", "114059000"], classificacoes: ["000001", "200038", "200052"] }
+  - { codigos: ["114055000"], classificacoes: ["011005"] } # plano veterinário (art. 243)
 
   # A base V0059 ainda exporta 200034 quando sobra outro vínculo do capítulo.
   # O motor recusa estes NCM (REG-011). Só as alternativas aceitas entram na ficha.
@@ -330,6 +427,19 @@ semCalculo:
     motivo: "Ainda não calculamos pedágio. O IBS é repartido ao longo da rodovia concedida (art. 11 da LC 214/2025)."
   - codigos: ["109033100"]
     motivo: "Ainda não calculamos seguro de carro. O cálculo depende da base da seguradora e das alíquotas do setor (arts. 223 e 233 da LC 214/2025)."
-  - codigos: ["87042190"]
+  # Nestes NCMs de veículos de carga o motor devolve CBS e IBS mesmo sem calcular o Seletivo.
+  - codigos: ["87042110", "87042120", "87042130", "87042190", "87043110", "87043120", "87043130", "87043190", "87044100", "87045100", "87046000", "87049000"]
     desde: "2027-02-02"
-    motivo: "Ainda não calculamos o Imposto Seletivo para caminhonetes (Anexo XVII da LC 214/2025)."
+    motivo: "Ainda não simulamos o Imposto Seletivo para caminhonetes e outros veículos de carga (Anexo XVII da LC 214/2025)."
+  - codigos: ["89031100", "89031200", "89031900", "89032100", "89032200", "89032300", "89033100", "89033200", "89033300", "89039300", "89039900"]
+    desde: "2027-02-02"
+    motivo: "A calculadora pede dados de Imposto Seletivo para este tipo de embarcação que o site ainda não consegue informar."
+  - codigos: ["88021100", "88021210", "88021290", "88022010", "88022021", "88022022", "88022090", "88023010", "88023021", "88023029", "88023031", "88023039", "88023090", "88024010", "88024090"]
+    desde: "2027-02-02"
+    motivo: "Ainda não simulamos o Imposto Seletivo para aeronaves (Anexo XVII da LC 214/2025)."
+  - codigos: ["88026000"]
+    desde: "2027-02-02"
+    motivo: "A calculadora pede dados de Imposto Seletivo para este veículo espacial, embora ele esteja fora da lista da lei (Anexo XVII da LC 214/2025)."
+  - codigos: ["26011100", "26011210", "26011220", "26011290", "26012000", "27090010", "27111100", "27112100"]
+    desde: "2027-02-02"
+    motivo: "Ainda não simulamos o Imposto Seletivo para este produto da extração mineral (Anexo XVII da LC 214/2025)."

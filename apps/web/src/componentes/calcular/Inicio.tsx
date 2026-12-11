@@ -73,9 +73,7 @@ export function Inicio(props: {
               <QualDestes
                 termo={etapa.termo}
                 candidatos={etapa.lista}
-                iaDisponivel={props.iaDisponivel}
                 onEscolher={(c) => setEtapa({ tipo: "ficha", c, termo: etapa.termo, lista: etapa.lista })}
-                onNenhum={() => props.onPerguntar(etapa.termo)}
                 onVoltar={() => voltarABusca(etapa.termo)}
               />
             ) : (

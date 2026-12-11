@@ -1162,10 +1162,6 @@ body:has(.cena-inicio, .resposta-cena, .topo-entenda) .cab .marca:focus-visible 
   font-size: 12px;
   color: var(--tinta-2);
 }
-.quais-nenhum {
-  align-self: flex-start;
-}
-
 /* ---------- resultado: a mesma cena da home; o resultado é o cupom que sai da bobina ---------- */
 /* O rodapé fica dentro da página de resposta: a cena cresce e empurra ele para o pé. */
 .pagina-resposta {

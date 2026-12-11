@@ -52,6 +52,16 @@ test("antes de 2027 não há grupo; em janeiro de 2027 ele vai zerado", () => {
   assert.equal(seletivoDoItem(item("10063021"), "2027-12-10"), undefined);
 });
 
+test("aeronaves, barcos e minérios que exigem o grupo em janeiro recebem alíquota zero até 1º de fevereiro", () => {
+  for (const ncm of ["88022021", "89033100", "26011100", "27090010", "27112100"]) {
+    assert.equal(seletivoDoItem(item(ncm), "2026-12-31"), undefined, ncm);
+    assert.deepEqual(de(ncm, {}, "2027-02-01").aliquotas, { adValorem: 0 }, ncm);
+    assert.equal(seletivoDoItem(item(ncm), "2027-02-02"), undefined, ncm);
+  }
+  assert.equal(seletivoDoItem(item("87043190"), "2027-02-01"), undefined);
+  assert.equal(seletivoDoItem(item("26011220"), "2027-02-01"), undefined);
+});
+
 test("a operação leva o grupo e a alíquota; o valor continua sendo a base da CBS e do IBS", () => {
   const op = montarOperacao(
     { itens: [item("22030000")], data: "2027-12-10", local: { municipio: 2304400 } },

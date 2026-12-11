@@ -89,8 +89,8 @@ export function buscarProduto(ctx: Contexto, entrada: unknown): Resultado<Buscar
   const v = validar(BuscarProdutoInput, entrada);
   if (!v.ok) return falha("entrada", v.msg);
   const { texto, tipo, termosTecnicos } = v.dados;
-  const r = ctx.busca.buscar(texto, { tipo, limite: 5, ...(termosTecnicos?.length ? { termos: termosTecnicos } : {}) });
-  const candidatos = r.candidatos.slice(0, 5).map((c: Candidato) => ({
+  const r = ctx.busca.buscar(texto, { tipo, ...(termosTecnicos?.length ? { termos: termosTecnicos } : {}) });
+  const candidatos = r.candidatos.slice(0, 7).map((c: Candidato) => ({
     codigo: c.codigo,
     nomenclatura: c.nomenclatura,
     descricao: c.descricao,

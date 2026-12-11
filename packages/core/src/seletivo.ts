@@ -83,6 +83,10 @@ export function seletivoDoItem(item: ItemOperacao, data: string): Seletivo | { f
   const cobra = data.slice(0, 10) >= INICIO_SELETIVO;
   const grupo = { cst: "000", cClassTrib: "000001", baseCalculo: item.valor };
 
+  // Para estes códigos o motor 1.6.1 exige o grupo já em janeiro. Até o início da cobrança, ele vai zerado.
+  if (!cobra && /^(8802|8903|26011100|26011210|26011290|26012000|27090010|27111100|27112100)/.test(ncm))
+    return { grupo, aliquotas: { adValorem: 0 } };
+
   if (ncm.startsWith("8703")) {
     const veiculo = item.veiculo ?? (ncm === CARRO_ELETRICO ? { combustivel: "eletrico" as const } : undefined);
     if (!veiculo)

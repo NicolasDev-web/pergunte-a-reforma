@@ -23,7 +23,8 @@
 - { codigos: ["15079011"], termos: [óleo de soja, óleo de cozinha] }
 - { codigos: ["1509"], termos: [azeite, azeite de oliva] }
 - { codigos: ["1902"], termos: [macarrão, massa, espaguete, miojo, lasanha] }
-- { codigos: ["190590"], termos: [pão, pão francês, pão de forma, pão de sal, bisnaguinha] }
+- { codigos: ["19059090"], termos: [pão francês, pão de sal, bisnaguinha] }
+- { codigos: ["19059010"], termos: [pão de forma, pão de sanduíche] }
 - { codigos: ["190531"], termos: [biscoito, bolacha, biscoito recheado] }
 - { codigos: ["1806"], termos: [chocolate, achocolatado, bombom, barra de chocolate] }
 - { codigos: ["2501"], termos: [sal, sal de cozinha] }
@@ -56,7 +57,9 @@
 - { codigos: ["2404"], termos: [vape, cigarro eletrônico, pod] }
 
 # --- Higiene e limpeza ---
-- { codigos: ["340111", "340130"], termos: [sabonete, sabonete líquido] }
+- { codigos: ["34011190"], termos: [sabonete, sabonete comum, sabonete em barra] }
+- { codigos: ["34013000"], termos: [sabonete líquido] }
+- { codigos: ["34011110"], termos: [sabonete medicinal, sabão medicinal] }
 - { codigos: ["330610"], termos: [pasta de dente, creme dental] }
 - { codigos: ["330620"], termos: [fio dental] }
 - { codigos: ["960321"], termos: [escova de dente, escova dental] }
@@ -88,6 +91,14 @@
 - { codigos: ["8418"], termos: [geladeira, refrigerador, freezer] }
 - { codigos: ["845011"], termos: [máquina de lavar, lavadora de roupa] }
 - { codigos: ["8415"], termos: [ar-condicionado, ar condicionado] }
+- { codigos: ["40111000"], termos: [pneu, pneu novo, pneu de carro] }
+- { codigos: ["40114000"], termos: [pneu de moto, pneu para motocicleta] }
+- { codigos: ["91021110"], termos: [relógio, relógio de pulso] }
+- { codigos: ["94042100"], termos: [colchão, colchão de espuma, colchão de látex] }
+- { codigos: ["94042900"], termos: [colchão, colchão de molas] }
+- { codigos: ["890331", "890332", "890333"], termos: [lancha, barco, barco a motor, motor de centro] }
+- { codigos: ["890321", "890322", "890323"], termos: [veleiro, barco a vela] }
+- { codigos: ["890393", "890399"], termos: [canoa, barco a remo, barco com motor de popa] }
 - { codigos: ["94016100"], termos: [sofá, sofá estofado] }
 - { codigos: ["87042190"], termos: [caminhonete, picape] }
 - { codigos: ["8703"], termos: [carro, automóvel, carro de passeio, suv] }
@@ -133,9 +144,12 @@
 - { codigos: ["109033100"], termos: [seguro do carro, seguro auto, seguro automotivo] }
 - { codigos: ["109101000"], termos: [plano de saúde] }
 - { codigos: ["118031000"], termos: [faxina, serviço de faxina] }
+- { codigos: ["114051200"], termos: [veterinário, consulta veterinária, veterinário para pet, veterinário de cachorro, veterinário de gato] }
+- { codigos: ["114052200"], termos: [veterinário rural, veterinário para produção animal, veterinário de gado] }
+- { codigos: ["114055000"], termos: [plano de saúde pet, plano veterinário, plano de saúde veterinário] }
 - { codigos: ["125015000"], termos: [cinema, ingresso de cinema] }
 - { codigos: ["125022000"], termos: [show, ingresso de show] }
-- { codigos: ["1200131"], termos: [oficina mecânica, conserto de carro, mecânico, revisão do carro] }
+- { codigos: ["120013110"], termos: [oficina, oficina mecânica, conserto de carro, mecânico, revisão do carro] }
 - { codigos: ["103031"], termos: [hotel, diária de hotel, pousada, hospedagem] }
 - { codigos: ["103011"], termos: [restaurante, almoço em restaurante, jantar] }
 - { codigos: ["1170332"], termos: [streaming de vídeo, netflix, assinatura de filmes] }
@@ -146,6 +160,7 @@
 - { codigos: ["2716"], termos: [conta de luz, luz, energia, energia elétrica, eletricidade, conta de energia] }
 - { codigos: ["108021"], termos: [conta de água, água encanada, água da companhia, abastecimento de água] }
 - { codigos: ["124021"], termos: [esgoto, taxa de esgoto, conta de esgoto] }
-- { codigos: ["117022"], termos: [internet, internet de casa, banda larga, wi-fi, fibra óptica, plano de internet] }
+- { codigos: ["117022200"], termos: [internet, internet de casa, banda larga, wi-fi, fibra óptica, plano de internet] }
+- { codigos: ["117022100"], termos: [internet discada] }
 - { codigos: ["117013"], termos: [plano de celular, conta de celular, crédito de celular, recarga de celular, telefone celular plano] }
 - { codigos: ["1170332", "1170322"], termos: [streaming, assinatura de streaming, netflix, spotify, serviço de streaming] }

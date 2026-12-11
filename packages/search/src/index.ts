@@ -47,8 +47,15 @@ export interface Candidato extends Produto {
   /** Por que o site ainda não calcula este item. */
   semCalculo?: string;
 }
+interface ItemDiaADia {
+  codigo: string;
+  nome: string;
+  /** Regra já determinada pelo nome, quando o mesmo código cobre outros produtos. */
+  cClassTrib?: string;
+}
+
 export interface DiaADia {
-  palavras: { termos: string[]; itens: { codigo: string; nome: string }[] }[];
+  palavras: { termos: string[]; itens: ItemDiaADia[] }[];
   regras: { codigos: string[]; classificacoes: string[] }[];
   semCalculo: { codigos: string[]; motivo: string; desde?: string; aceitaMonofasico?: boolean }[];
 }
@@ -121,7 +128,7 @@ export class Busca {
   private index: MiniSearch<Doc>;
   private produtos: Produto[];
   private porGrupo = new Map<string, number>();
-  private porPalavra = new Map<string, { codigo: string; nome: string }[]>();
+  private porPalavra = new Map<string, ItemDiaADia[]>();
   private regras: { codigos: string[]; classificacoes: ClassificacaoProduto[] }[];
   private naoCalculados: DiaADia["semCalculo"];
 
@@ -203,14 +210,14 @@ export class Busca {
     const variantes = [texto, ...(opcoes.termos ?? [])].filter((t) => t.trim());
     if (variantes.length === 1) {
       const ranking = this.rankingLexico(texto, tipo);
-      return this.montar(texto, tipo, ranking, opcoes.limite ?? 5, (c1, c2) => {
+      return this.montar(texto, tipo, ranking, opcoes.limite, (c1, c2) => {
         const razao = c2 ? c1.score / c2.score : Infinity;
         return razao >= 1.5 ? "alto" : razao >= 1.15 ? "medio" : "baixo";
       });
     }
     const rankings = variantes.map((v) => this.rankingLexico(v, tipo).slice(0, 200));
     const ranking = rrf(rankings);
-    return this.montar(texto, tipo, ranking, opcoes.limite ?? 5, (c1) => {
+    return this.montar(texto, tipo, ranking, opcoes.limite, (c1) => {
       const id = this.idPorCodigo.get(c1.codigo);
       const concordam = rankings.filter((r) => r[0]?.id === id).length;
       return concordam >= 2 ? "alto" : concordam === 1 ? "medio" : "baixo";
@@ -227,7 +234,7 @@ export class Busca {
     const primeiroLex = lex[0]?.id,
       primeiroVet = vet[0]?.id;
     const ranking = rrf([lex, vet]);
-    return this.montar(texto, tipo, ranking, opcoes.limite ?? 5, (c1) => {
+    return this.montar(texto, tipo, ranking, opcoes.limite, (c1) => {
       const id = this.idPorCodigo.get(c1.codigo);
       // alto: as duas buscas concordam no 1º lugar; médio: uma delas; baixo: nenhuma
       if (id === primeiroLex && id === primeiroVet) return "alto";
@@ -276,13 +283,21 @@ export class Busca {
     return out.sort((a, b) => b.score - a.score).slice(0, n);
   }
 
-  private candidato(p: Produto, score: number, apelido?: string): Candidato {
+  private candidato(p: Produto, score: number, item?: ItemDiaADia): Candidato {
     const regra = this.regras.find((r) => r.codigos.some((c) => p.codigo.startsWith(c)));
-    const classificacoes =
+    let classificacoes =
       regra?.classificacoes.map((c) => ({
         ...p.classificacoes.find((original) => original.cClassTrib === c.cClassTrib),
         ...c,
       })) ?? p.classificacoes;
+    if (item?.cClassTrib) {
+      const certa =
+        item.cClassTrib === TRIBUTACAO_INTEGRAL.cClassTrib
+          ? TRIBUTACAO_INTEGRAL
+          : classificacoes.find((c) => c.cClassTrib === item.cClassTrib);
+      if (!certa) throw new Error(`dia-a-dia.yaml: ${item.cClassTrib} não está nas opções de ${p.codigo}`);
+      classificacoes = [certa];
+    }
     const gerais = classificacoes.filter((c) => c.contexto === "geral");
     const semCalculo = this.semCalculo(p.codigo);
     return {
@@ -292,7 +307,7 @@ export class Busca {
       irmaos: (this.porGrupo.get(grupo(p)) ?? 1) - 1,
       classificacaoProvavel: gerais[0] ?? TRIBUTACAO_INTEGRAL,
       classificacaoAmbigua: !semCalculo && gerais.length > 1,
-      ...(apelido ? { apelido } : {}),
+      ...(item ? { apelido: item.nome } : {}),
       ...(semCalculo ? { semCalculo } : {}),
     };
   }
@@ -301,26 +316,27 @@ export class Busca {
     texto: string,
     tipo: Tipo,
     ranking: { id: number; score: number }[],
-    limite: number,
+    limite: number | undefined,
     confianca: (c1: Candidato, c2?: Candidato) => RespostaBusca["nivelConfianca"],
   ): RespostaBusca {
     // melhor folha por subposição, para não devolver 5 "irmãos" iguais
+    const limiteLexico = limite ?? 5;
     const melhores = new Map<string, { p: Produto; score: number }>();
     for (const r of ranking) {
       const p = this.produtos[r.id]!;
       const g = grupo(p);
       if (!melhores.has(g)) melhores.set(g, { p, score: r.score });
-      if (melhores.size >= limite * 3) break;
+      if (melhores.size >= limiteLexico * 3) break;
     }
     // palavra com item certo: só os itens da lista, na ordem dela
-    const certos = (this.porPalavra.get(tokens(texto).join(" ")) ?? []).flatMap(({ codigo, nome }, i) => {
-      const id = this.idPorCodigo.get(codigo);
+    const certos = (this.porPalavra.get(tokens(texto).join(" ")) ?? []).flatMap((item, i) => {
+      const id = this.idPorCodigo.get(item.codigo);
       const p = id === undefined ? undefined : this.produtos[id]!;
-      return p && this.aceitaTipo(p, tipo) ? [this.candidato(p, 100 - i, nome)] : [];
+      return p && this.aceitaTipo(p, tipo) ? [this.candidato(p, 100 - i, item)] : [];
     });
     const candidatos = certos.length
       ? certos.slice(0, limite)
-      : [...melhores.values()].slice(0, limite).map(({ p, score }) => this.candidato(p, score));
+      : [...melhores.values()].slice(0, limiteLexico).map(({ p, score }) => this.candidato(p, score));
 
     const [c1, c2] = candidatos;
     let nivelConfianca: RespostaBusca["nivelConfianca"] = "baixo";

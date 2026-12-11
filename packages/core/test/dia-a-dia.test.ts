@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buscarProduto, calcularTributos } from "../src/ferramentas.ts";
+import { BuscarProdutoOutput } from "../src/contracts.ts";
 import { contexto, motorDeFixtures } from "./util.ts";
 
 const { motor, chamadas } = motorDeFixtures([]);
@@ -41,6 +42,25 @@ test("palavra com um item só: acha de primeira, já com a regra certa", () => {
     ["computador", "84713012", "000001"],
     ["sofá", "94016100", "000001"],
     ["frete", "105011900", "000001"],
+    ["pão francês", "19059090", "200003"],
+    ["pão de sal", "19059090", "200003"],
+    ["pão de forma", "19059010", "200034"],
+    ["sabonete", "34011190", "200035"],
+    ["sabonete líquido", "34013000", "000001"],
+    ["sabonete medicinal", "34011110", "000001"],
+    ["oficina", "120013110", "000001"],
+    ["oficina mecânica", "120013110", "000001"],
+    ["internet", "117022200", "000001"],
+    ["internet discada", "117022100", "000001"],
+    ["pneu", "40111000", "000001"],
+    ["pneu de moto", "40114000", "000001"],
+    ["moto elétrica", "87116000", "000001"],
+    ["colchão de espuma", "94042100", "000001"],
+    ["colchão de molas", "94042900", "000001"],
+    ["café em pó", "09012100", "200003"],
+    ["café solúvel", "21011110", "200003"],
+    ["veterinário rural", "114052200", "200038"],
+    ["plano veterinário", "114055000", "011005"],
   ] as const;
   for (const [texto, codigo, regra] of casos) {
     const r = buscar(texto);
@@ -78,6 +98,8 @@ test("situação em dúvida: a mais comum vem primeiro e as outras ficam à esco
     ["cinema", "125015000", ["000001", "200039"]],
     ["show", "125022000", ["000001", "200039"]],
     ["óleo de soja", "15079011", ["200034", "200038"]],
+    ["relógio", "91021110", ["000001", "200031"]],
+    ["veterinário para pet", "114051200", ["000001", "200052"]],
   ] as const) {
     const c = buscar(texto).candidatos[0]!;
     assert.equal(c.codigo, codigo, texto);
@@ -88,6 +110,49 @@ test("situação em dúvida: a mais comum vem primeiro e as outras ficam à esco
       texto,
     );
   }
+});
+
+test("pão, moto, café, colchão e barco pedem para escolher o tipo", () => {
+  for (const [texto, codigos] of [
+    ["pão", ["19059090", "19059010"]],
+    ["moto", ["87112010", "87112020", "87113000", "87114000", "87115000", "87111000", "87116000"]],
+    ["café", ["09012100", "21011110"]],
+    ["colchão", ["94042100", "94042900"]],
+    ["barco", ["89033100", "89039300", "89032100", "89039300"]],
+  ] as const) {
+    const r = BuscarProdutoOutput.parse(buscar(texto));
+    assert.ok(r.ambiguo, texto);
+    assert.deepEqual(
+      r.candidatos.map((c) => c.codigo),
+      [...codigos],
+      texto,
+    );
+    assert.equal(new Set(r.candidatos.map((c) => c.apelido)).size, r.candidatos.length, texto);
+  }
+  const [frances, forma] = buscar("pão").candidatos;
+  assert.equal(frances!.classificacaoProvavel.cClassTrib, "200003");
+  assert.equal(forma!.classificacaoProvavel.cClassTrib, "200034");
+  const outroPao = buscar("bisnaguinha").candidatos.find((c) => c.codigo === "19059090");
+  assert.ok(outroPao?.classificacaoAmbigua);
+  assert.equal(outroPao.classificacaoProvavel.cClassTrib, "000001");
+});
+
+test("veterinário distingue consulta para pet e serviço para produção animal", () => {
+  const r = buscar("veterinário");
+  assert.ok(r.ambiguo);
+  assert.deepEqual(
+    r.candidatos.map((c) => c.codigo),
+    ["114051200", "114052200"],
+  );
+  const [pet, rural] = r.candidatos;
+  assert.ok(pet?.classificacaoAmbigua);
+  assert.equal(pet.classificacaoProvavel.cClassTrib, "000001");
+  assert.deepEqual(
+    pet.outrasClassificacoes.map((c) => c.cClassTrib),
+    ["200052"],
+  );
+  assert.equal(rural?.classificacaoProvavel.cClassTrib, "200038");
+  assert.equal(rural?.classificacaoAmbigua, false);
 });
 
 test("óleo pede para escolher entre óleo de soja e diesel", () => {
@@ -174,13 +239,14 @@ test("combustível: avisa que ainda não calcula, sem chamar o motor", async () 
   assert.equal(chamadas.length, 0);
 });
 
-test("pedágio, seguro e caminhonete avisam sem calcular uma projeção incompleta", async () => {
+test("pedágio, seguro, veículos e produtos de extração avisam quando a projeção está indisponível", async () => {
   const { motor, chamadas } = motorDeFixtures([]);
   const ctx = contexto(motor);
   for (const [texto, codigo, regra] of [
     ["pedágio", "106042100", "000001"],
     ["seguro do carro", "109033100", "010002"],
     ["caminhonete", "87042190", "000001"],
+    ["avião particular", "88022021", "000001"],
   ] as const) {
     const c = buscar(texto).candidatos[0]!;
     assert.equal(c.codigo, codigo, texto);
@@ -202,6 +268,17 @@ test("pedágio, seguro e caminhonete avisam sem calcular uma projeção incomple
     });
     assert.ok(!resultado.ok, texto);
     assert.equal(resultado.erro.mensagem, c.semCalculo, texto);
+  }
+  assert.ok(buscar("barco").candidatos.every((c) => c.semCalculo));
+  for (const ncm of ["87042110", "87042130", "87043190", "89033100", "89039300", "26011100", "26011220", "88026000"]) {
+    const resultado = await calcularTributos(ctx, {
+      itens: [{ rotulo: ncm, ncm, cst: "000", cClassTrib: "000001", valor: 100 }],
+      data: "2027-02-02",
+      cenario: "cbs-2027-senado",
+      local: { municipio: 2304400 },
+    });
+    assert.ok(!resultado.ok, ncm);
+    assert.match(resultado.erro.mensagem, /Imposto Seletivo/, ncm);
   }
   assert.equal(chamadas.length, 0);
 });

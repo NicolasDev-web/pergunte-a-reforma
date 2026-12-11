@@ -1,15 +1,12 @@
 "use client";
 /** Quando a busca tem dúvida (ou a pessoa fez uma pergunta), a tela pergunta em vez de escolher sozinha. */
 import { useEffect, useRef } from "react";
-import { MCP_VISIVEL } from "../recursos";
 import { detalheSimples, nomeSimples, type Candidato } from "./fluxo";
 
 export function QualDestes(props: {
   termo: string;
   candidatos: Candidato[];
-  iaDisponivel: boolean;
   onEscolher: (c: Candidato) => void;
-  onNenhum: () => void;
   onVoltar: () => void;
 }) {
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -32,8 +29,8 @@ export function QualDestes(props: {
         </button>
       </div>
       <ul className="quais-lista">
-        {props.candidatos.slice(0, 5).map((c) => (
-          <li key={c.codigo}>
+        {props.candidatos.map((c) => (
+          <li key={`${c.codigo}:${c.apelido ?? ""}`}>
             <button type="button" className="quais-cartao" onClick={() => props.onEscolher(c)}>
               <span className="quais-corpo">
                 <strong>{nomeSimples(c)}</strong>
@@ -44,11 +41,6 @@ export function QualDestes(props: {
           </li>
         ))}
       </ul>
-      {(props.iaDisponivel || MCP_VISIVEL) && (
-        <button type="button" className="btn quais-nenhum" onClick={props.onNenhum}>
-          {props.iaDisponivel ? "Nenhum, perguntar à IA" : "Nenhum, usar no seu chat"}
-        </button>
-      )}
     </section>
   );
 }
